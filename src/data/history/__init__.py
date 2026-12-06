@@ -1,4 +1,4 @@
-"""History store -- save and load screening/report/trade/health/research JSON files.
+"""History store -- save and load screening/report/trade/health JSON files.
 
 Sub-modules (KIK-512 split, KIK-517 package, KIK-578 save split):
   _helpers.py: Internal serialization helpers
@@ -6,7 +6,6 @@ Sub-modules (KIK-512 split, KIK-517 package, KIK-578 save split):
   save_report.py: save_report
   save_trade.py: save_trade
   save_health.py: save_health
-  save_research.py: save_research, save_market_context
   save_misc.py: save_stress_test, save_forecast
   save.py: Re-export shim (deprecated, KIK-578)
   load.py: load_history, list_history_files
@@ -19,7 +18,6 @@ __all__ = [
     "_safe_filename", "_history_dir", "_HistoryEncoder",
     "_sanitize",
     "save_screening", "save_report", "save_trade", "save_health",
-    "save_research", "save_market_context",
     "save_stress_test", "save_forecast",
     "load_history", "list_history_files",
 ]
@@ -40,10 +38,6 @@ from src.data.history.save_screen import save_screening  # noqa: F401
 from src.data.history.save_report import save_report  # noqa: F401
 from src.data.history.save_trade import save_trade  # noqa: F401
 from src.data.history.save_health import save_health  # noqa: F401
-from src.data.history.save_research import (  # noqa: F401
-    save_research,
-    save_market_context,
-)
 from src.data.history.save_misc import (  # noqa: F401
     save_stress_test,
     save_forecast,

@@ -56,7 +56,7 @@ class TestPrintETFReport:
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
         from generate_report import _print_etf_report
-        with patch("generate_report.HAS_HISTORY", False):
+        with patch("generate_report.ResearchStore.save_numeric_report"):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -68,7 +68,7 @@ class TestPrintETFReport:
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
         from generate_report import _print_etf_report
-        with patch("generate_report.HAS_HISTORY", False):
+        with patch("generate_report.ResearchStore.save_numeric_report"):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -81,7 +81,7 @@ class TestPrintETFReport:
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
         from generate_report import _print_etf_report
-        with patch("generate_report.HAS_HISTORY", False):
+        with patch("generate_report.ResearchStore.save_numeric_report"):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -93,7 +93,7 @@ class TestPrintETFReport:
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
         from generate_report import _print_etf_report
-        with patch("generate_report.HAS_HISTORY", False):
+        with patch("generate_report.ResearchStore.save_numeric_report"):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -105,7 +105,7 @@ class TestPrintETFReport:
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
         from generate_report import _print_etf_report
-        with patch("generate_report.HAS_HISTORY", False):
+        with patch("generate_report.ResearchStore.save_numeric_report"):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -119,7 +119,7 @@ class TestPrintETFReport:
         data["expense_ratio"] = 0.015
 
         from generate_report import _print_etf_report
-        with patch("generate_report.HAS_HISTORY", False):
+        with patch("generate_report.ResearchStore.save_numeric_report"):
             _print_etf_report("ARKK", data)
 
         output = capsys.readouterr().out
@@ -132,7 +132,7 @@ class TestPrintETFReport:
         data["total_assets_fund"] = 50_000_000  # $50M
 
         from generate_report import _print_etf_report
-        with patch("generate_report.HAS_HISTORY", False):
+        with patch("generate_report.ResearchStore.save_numeric_report"):
             _print_etf_report("TINY", data)
 
         output = capsys.readouterr().out
@@ -143,7 +143,7 @@ class TestPrintETFReport:
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
         from generate_report import _print_etf_report
-        with patch("generate_report.HAS_HISTORY", False):
+        with patch("generate_report.ResearchStore.save_numeric_report"):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -155,7 +155,7 @@ class TestPrintETFReport:
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
         from generate_report import _print_etf_report
-        with patch("generate_report.HAS_HISTORY", False):
+        with patch("generate_report.ResearchStore.save_numeric_report"):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out

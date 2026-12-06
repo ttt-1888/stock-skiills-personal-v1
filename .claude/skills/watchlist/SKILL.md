@@ -9,6 +9,8 @@ allowed-tools: Bash(uv run python *)
 
 $ARGUMENTS を解析し、以下のコマンドを実行してください。
 
+候補探索・深掘りレポートに紐づく商品IDの確定、状態変更、過去調査との比較を依頼された場合は `/market-research` を使用してください。このスキルは従来の単純な銘柄リスト操作用です。
+
 ```bash
 uv run python .claude/skills/watchlist/scripts/manage_watchlist.py $ARGUMENTS
 ```

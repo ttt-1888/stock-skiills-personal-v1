@@ -11,7 +11,7 @@ from typing import Protocol, runtime_checkable
 
 @runtime_checkable
 class HistoryStore(Protocol):
-    """Persistent storage for screening/report/trade/health/research history.
+    """Persistent storage for screening/report/trade/health history.
 
     Matches the public API of src.data.history.
     """
@@ -37,16 +37,6 @@ class HistoryStore(Protocol):
         base_dir: str = "data/history",
     ) -> str:
         """Save a stock report. Returns absolute path of saved file."""
-        ...
-
-    def save_research(
-        self,
-        research_type: str,
-        target: str,
-        result: dict,
-        base_dir: str = "data/history",
-    ) -> str:
-        """Save research results. Returns absolute path of saved file."""
         ...
 
     def load_history(

@@ -10,6 +10,8 @@ Supports two modes:
 import argparse
 import sys
 import os
+from datetime import date
+from urllib.parse import quote
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 
@@ -64,6 +66,55 @@ def _save_history(preset, region_code, results, sector=None, theme=None):
             print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
 
 
+def _save_research(preset, region_code, results, sector=None, theme=None):
+    """Save up to ten cited screening candidates outside the repository."""
+    from src.data.research.store import ResearchStore
+
+    candidates = []
+    sources = []
+    for index, result in enumerate(results[:10], 1):
+        symbol = result.get("symbol") or result.get("ticker")
+        name = result.get("name")
+        if not symbol or not name:
+            continue
+        source_id = f"yahoo-{index}"
+        sources.append({
+            "id": source_id,
+            "title": f"Yahoo Finance: {symbol}",
+            "url": f"https://finance.yahoo.com/quote/{quote(str(symbol), safe='')}/",
+            "accessed_at": date.today().isoformat(),
+            "source_type": "market_data",
+        })
+        candidates.append({
+            "type": "listed_stock",
+            "market": region_code,
+            "symbol": str(symbol),
+            "name": str(name),
+            "identity_status": "confirmed",
+            "nisa_status": "unverified",
+            "industry": result.get("industry") or result.get("sector") or "未確認",
+            "source_ids": [source_id],
+        })
+    payload = {
+        "query": f"{region_code} {preset} screening",
+        "searched_at": date.today().isoformat(),
+        "region": region_code,
+        "preset": preset,
+        "sector": sector,
+        "theme": theme,
+        "candidates": candidates,
+        "sources": sources,
+    }
+    if not candidates:
+        payload["result_summary"] = "有効な銘柄コードと名称を持つ候補はありませんでした。"
+    if len(results) > len(candidates):
+        payload["result_summary"] = (
+            f"有効な候補のうち上位{len(candidates)}件を保存しました（元の結果: {len(results)}件）。"
+        )
+    record_id = ResearchStore().save_discovery(payload)
+    print(f"\nResearch record saved locally: {record_id}")
+
+
 def _run_single_region(spec, region_code, args):
     """Run screening for a single region using ScreenerSpec (KIK-514).
 
@@ -103,7 +154,10 @@ def _run_single_region(spec, region_code, args):
 
     # Format and print results
     print(spec.formatter(results))
-    _save_history(spec.preset, region_code, results, sector=args.sector, theme=args.theme)
+    if args.save_research:
+        _save_research(spec.preset, region_code, results, sector=args.sector, theme=args.theme)
+    else:
+        _save_history(spec.preset, region_code, results, sector=args.sector, theme=args.theme)
     print()
 
 
@@ -136,7 +190,10 @@ def run_query_mode(args):
             pullback_label = " + 押し目フィルタ"
             print(f"\n## {region_name} - {args.preset}{sector_label}{theme_label}{pullback_label} スクリーニング結果 (EquityQuery)\n")
             print(format_pullback_markdown(results))
-            _save_history(args.preset, region_code, results, sector=args.sector, theme=args.theme)
+            if args.save_research:
+                _save_research(args.preset, region_code, results, sector=args.sector, theme=args.theme)
+            else:
+                _save_history(args.preset, region_code, results, sector=args.sector, theme=args.theme)
             print()
         return
 
@@ -183,7 +240,10 @@ def run_legacy_mode(args):
         results = screener.screen(preset=args.preset, top_n=args.top)
         print(f"\n## {market.name} - {args.preset} スクリーニング結果\n")
         print(format_markdown(results))
-        _save_history(args.preset, market_name, results)
+        if args.save_research:
+            _save_research(args.preset, market_name, results)
+        else:
+            _save_history(args.preset, market_name, results)
         print()
 
 
@@ -234,6 +294,11 @@ def main():
         default="query",
         choices=["query", "legacy"],
         help="Screening mode: 'query' (EquityQuery, default) or 'legacy' (symbol list based)",
+    )
+    parser.add_argument(
+        "--save-research",
+        action="store_true",
+        help="Save the top 10 cited results to the user-local research database instead of repository history.",
     )
 
     args = parser.parse_args()

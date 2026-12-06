@@ -6,10 +6,11 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 
-from scripts.common import try_import, HAS_HISTORY_STORE
+from scripts.common import try_import
 from src.data.yahoo_client import get_stock_info, get_stock_detail
 from src.core.screening.indicators import calculate_value_score
 from src.core.common import is_etf
+from src.data.research.store import ResearchStore
 
 HAS_SHAREHOLDER_RETURN, _sr = try_import("src.core.screening.indicators", "calculate_shareholder_return")
 if HAS_SHAREHOLDER_RETURN: calculate_shareholder_return = _sr["calculate_shareholder_return"]
@@ -19,11 +20,6 @@ if HAS_SHAREHOLDER_HISTORY: calculate_shareholder_return_history = _sh["calculat
 
 HAS_RETURN_STABILITY, _rs = try_import("src.core.screening.indicators", "assess_return_stability")
 if HAS_RETURN_STABILITY: assess_return_stability = _rs["assess_return_stability"]
-
-# Module availability from common.py (KIK-448)
-HAS_HISTORY = HAS_HISTORY_STORE
-if HAS_HISTORY:
-    from src.data.history import save_report as history_save_report
 
 HAS_VALUE_TRAP, _vt = try_import("src.core.health_check", "_detect_value_trap")
 if HAS_VALUE_TRAP: _detect_value_trap = _vt["_detect_value_trap"]
@@ -94,12 +90,7 @@ def _print_etf_report(symbol: str, data: dict):
             aum_verdict = "極小（償還リスクあり）"
         print(f"- **ファンド規模**: {aum_verdict}")
 
-    # 履歴保存
-    if HAS_HISTORY:
-        try:
-            history_save_report(symbol, data, 0, "ETF")
-        except Exception:
-            pass
+    ResearchStore().save_numeric_report(symbol, data, 0, "ETF", product_type="etf")
 
 
 def main():
@@ -288,11 +279,7 @@ def main():
                     print(f"- {fy_str}総還元率 {rate*100:.2f}%")
                 print(f"- **安定度**: {stab_label}")
 
-    if HAS_HISTORY:
-        try:
-            history_save_report(symbol, data, score, verdict)
-        except Exception as e:
-            print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
+    ResearchStore().save_numeric_report(symbol, data, score, verdict)
 
 if __name__ == "__main__":
     main()
