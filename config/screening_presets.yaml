@@ -56,10 +56,6 @@ presets:
     description: "アルファシグナル（割安＋変化の質＋押し目）"
     mode: "alpha"
 
-  trending:
-    description: "Xトレンド銘柄（SNSで話題の銘柄をファンダメンタルズ評価）"
-    mode: "trending"
-
   shareholder-return:
     description: "高還元銘柄（配当+自社株買い5%以上）"
     criteria:

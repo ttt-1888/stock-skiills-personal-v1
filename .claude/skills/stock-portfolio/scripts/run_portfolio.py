@@ -26,8 +26,6 @@ SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
-from scripts.common import print_context, print_removal_contexts, print_suggestions
-
 # ---------------------------------------------------------------------------
 # Import subcommand functions from portfolio_commands
 # ---------------------------------------------------------------------------
@@ -72,22 +70,15 @@ HAS_WHAT_IF = _pc.HAS_WHAT_IF
 HAS_WHAT_IF_FORMATTER = _pc.HAS_WHAT_IF_FORMATTER
 HAS_SHAREHOLDER_ANALYSIS = _pc.HAS_SHAREHOLDER_ANALYSIS
 HAS_SHAREHOLDER_ANALYSIS_FMT = _pc.HAS_SHAREHOLDER_ANALYSIS_FMT
-HAS_GRAPH_QUERY = _pc.HAS_GRAPH_QUERY
-HAS_GRAPH_STORE = _pc.HAS_GRAPH_STORE
 HAS_PERFORMANCE_REVIEW = _pc.HAS_PERFORMANCE_REVIEW
 HAS_REVIEW_FORMATTER = _pc.HAS_REVIEW_FORMATTER
 HAS_MARKET_REGIME = _pc.HAS_MARKET_REGIME
 HAS_ADJUSTMENT_ADVISOR = _pc.HAS_ADJUSTMENT_ADVISOR
 HAS_ADJUST_FORMATTER = _pc.HAS_ADJUST_FORMATTER
 
-# KIK-472: Module-level state to pass health_data to print_suggestions
-_last_health_data: dict | None = None
-
-
 def cmd_health(csv_path: str) -> None:
-    """Run health check -- wrapper that stores health_data for action items."""
-    global _last_health_data
-    _last_health_data = _cmd_health_inner(csv_path)
+    """Run health check."""
+    _cmd_health_inner(csv_path)
 
 
 def cmd_simulate(csv_path: str, years: int = 10, monthly_add: float = 0.0,
@@ -108,8 +99,7 @@ def cmd_simulate(csv_path: str, years: int = 10, monthly_add: float = 0.0,
 
 
 def cmd_what_if(csv_path: str, add_str=None, remove_str=None) -> None:
-    """What-If wrapper (KIK-470: print_removal_contexts integration)."""
-    # KIK-470: removal_symbols context is handled inside _cmd_what_if_inner
+    """Run the What-If simulation."""
     _cmd_what_if_inner(csv_path, add_str=add_str, remove_str=remove_str)
 
 
@@ -282,9 +272,6 @@ def main():
         parser.print_help()
         sys.exit(1)
 
-    # Context retrieval (KIK-465)
-    print_context(f"portfolio {args.command}")
-
     csv_path = os.path.normpath(args.csv)
 
     if args.command == "snapshot":
@@ -362,15 +349,6 @@ def main():
     else:
         parser.print_help()
         sys.exit(1)
-
-    # Proactive suggestions (KIK-465) + action items (KIK-472)
-    _sym = getattr(args, "symbol", "") or ""
-    print_suggestions(
-        symbol=_sym,
-        context_summary=f"ポートフォリオ: {args.command}",
-        health_data=_last_health_data,
-    )
-
 
 if __name__ == "__main__":
     main()

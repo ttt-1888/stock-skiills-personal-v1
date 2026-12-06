@@ -1,7 +1,7 @@
 # 開発パターンガイド
 
 頻出開発タスクのテンプレート集。実際のコードベースに合わせた具体例を掲載している。
-詳細ルールは [development.md](../rules/development.md) および [workflow.md](../rules/workflow.md) を参照。
+詳細ルールは [development.md](../.claude/rules/development.md) および [workflow.md](../.claude/rules/workflow.md) を参照。
 
 ---
 
@@ -427,196 +427,6 @@ def test_empty_portfolio():
 
 ---
 
-## パターン3: 新Neo4jノードタイプ追加
-
-新しいナレッジグラフノード（例: `PriceAlert` — 価格アラート）を追加する手順。
-
-### 変更ファイル一覧（順序付き）
-
-1. `src/data/graph_store/` — 適切なサブモジュールに merge 関数を追加
-2. `src/data/graph_store/__init__.py` — 公開関数として re-export
-3. `docs/neo4j-schema.md` — スキーマドキュメントを更新
-4. `scripts/get_context.py` — 必要に応じてコンテキスト取得に組み込む
-5. `tests/data/test_graph_store_*.py` — テスト追加
-
-### 1. サブモジュールに merge 関数を追加
-
-既存のサブモジュール（`note.py`, `portfolio.py`, `stock.py`, `market.py` 等）のうち
-最も関連性の高いものに追記する。新ノード `PriceAlert` は `stock.py` に追加する例:
-
-```python
-# src/data/graph_store/stock.py に追加
-
-# ---------------------------------------------------------------------------
-# PriceAlert ノード (KIK-NNN)
-# ---------------------------------------------------------------------------
-
-def merge_price_alert(
-    alert_id: str,
-    symbol: str,
-    alert_date: str,
-    target_price: float,
-    direction: str,       # "above" | "below"
-    triggered: bool = False,
-    note: str = "",
-) -> bool:
-    """PriceAlert ノードを作成/更新し、Stock との TARGETS リレーションを張る。
-
-    Parameters
-    ----------
-    alert_id : str
-        一意なアラートID（例: "alert_7203T_20260101"）。
-    symbol : str
-        対象銘柄シンボル（例: "7203.T"）。
-    alert_date : str
-        アラート設定日（ISO形式: "2026-01-01"）。
-    target_price : float
-        目標株価。
-    direction : str
-        "above" = 上抜け / "below" = 下抜け。
-    triggered : bool
-        発火済みフラグ。
-    note : str
-        補足メモ。
-
-    Returns
-    -------
-    bool
-        True if successful, False otherwise.
-    """
-    if _common._get_mode() == "off":
-        return False
-    driver = _common._get_driver()
-    if driver is None:
-        return False
-    try:
-        with driver.session() as session:
-            session.run(
-                "MERGE (a:PriceAlert {id: $id}) "
-                "SET a.date = $date, a.target_price = $target_price, "
-                "a.direction = $direction, a.triggered = $triggered, "
-                "a.note = $note",
-                id=alert_id, date=alert_date, target_price=target_price,
-                direction=direction, triggered=triggered, note=note,
-            )
-            # Stock との TARGETS リレーション
-            session.run(
-                "MATCH (a:PriceAlert {id: $alert_id}) "
-                "MERGE (s:Stock {symbol: $symbol}) "
-                "MERGE (a)-[:TARGETS]->(s)",
-                alert_id=alert_id, symbol=symbol,
-            )
-        return True
-    except Exception:
-        return False
-```
-
-### 2. __init__.py に re-export 追加
-
-```python
-# src/data/graph_store/__init__.py の stock.py セクションに追加
-
-from src.data.graph_store.stock import (  # noqa: F401
-    get_stock_history,
-    merge_price_alert,   # ← 追加
-    merge_report,
-    merge_report_full,
-    merge_screen,
-    merge_stock,
-    merge_watchlist,
-    tag_theme,
-)
-```
-
-### 3. docs/neo4j-schema.md の更新例
-
-`docs/neo4j-schema.md` の「ノードタイプ一覧」セクションに追記:
-
-```markdown
-### PriceAlert（価格アラート, KIK-NNN）
-
-| プロパティ | 型 | 説明 |
-|:---|:---|:---|
-| id | str | 一意ID |
-| date | str | 設定日 (ISO) |
-| target_price | float | 目標株価 |
-| direction | str | "above" / "below" |
-| triggered | bool | 発火済みフラグ |
-| note | str | 補足メモ |
-
-**リレーション**: `PriceAlert-[TARGETS]->Stock`
-```
-
-### テスト作成例
-
-```python
-# tests/data/test_graph_store_stock.py に追加（既存テストファイルを拡張）
-
-from unittest.mock import MagicMock, patch
-import pytest
-
-
-class TestMergePriceAlert:
-    """merge_price_alert() のテスト。"""
-
-    def test_returns_false_when_mode_off(self):
-        with patch("src.data.graph_store._common._get_mode", return_value="off"):
-            from src.data.graph_store.stock import merge_price_alert
-            result = merge_price_alert(
-                "alert_001", "7203.T", "2026-01-01", 3000.0, "above"
-            )
-            assert result is False
-
-    def test_returns_false_when_no_driver(self):
-        with patch("src.data.graph_store._common._get_mode", return_value="full"), \
-             patch("src.data.graph_store._common._get_driver", return_value=None):
-            from src.data.graph_store.stock import merge_price_alert
-            result = merge_price_alert(
-                "alert_001", "7203.T", "2026-01-01", 3000.0, "above"
-            )
-            assert result is False
-
-    def test_returns_true_on_success(self):
-        mock_session = MagicMock()
-        mock_driver = MagicMock()
-        mock_driver.session.return_value.__enter__ = MagicMock(return_value=mock_session)
-        mock_driver.session.return_value.__exit__ = MagicMock(return_value=False)
-
-        with patch("src.data.graph_store._common._get_mode", return_value="full"), \
-             patch("src.data.graph_store._common._get_driver", return_value=mock_driver):
-            from src.data.graph_store.stock import merge_price_alert
-            result = merge_price_alert(
-                "alert_001", "7203.T", "2026-01-01", 3000.0, "above"
-            )
-            assert result is True
-            assert mock_session.run.call_count == 2  # MERGE + TARGETS 関係
-
-    def test_exception_returns_false(self):
-        mock_session = MagicMock()
-        mock_session.run.side_effect = Exception("Neo4j error")
-        mock_driver = MagicMock()
-        mock_driver.session.return_value.__enter__ = MagicMock(return_value=mock_session)
-        mock_driver.session.return_value.__exit__ = MagicMock(return_value=False)
-
-        with patch("src.data.graph_store._common._get_mode", return_value="full"), \
-             patch("src.data.graph_store._common._get_driver", return_value=mock_driver):
-            from src.data.graph_store.stock import merge_price_alert
-            result = merge_price_alert(
-                "alert_001", "7203.T", "2026-01-01", 3000.0, "above"
-            )
-            assert result is False
-```
-
-### ドキュメント更新チェックリスト
-
-- [ ] `src/data/graph_store/<submodule>.py` — merge 関数追加
-- [ ] `src/data/graph_store/__init__.py` — re-export 追加
-- [ ] `docs/neo4j-schema.md` — ノードタイプ・リレーション一覧を更新
-- [ ] `.claude/rules/graph-context.md` — 22ノードリストを更新
-- [ ] `CLAUDE.md` — Architecture セクションのノード数を更新
-
----
-
 ## パターン4: 新ヘルスチェック指標追加
 
 ポートフォリオヘルスチェックに新しい判定指標（例: 「流動性リスク」）を追加する手順。
@@ -831,20 +641,6 @@ except ImportError:
     HAS_COMPARE = False
 ```
 
-### Graceful Degradation
-
-外部依存（Neo4j, Grok API, TEI）は常に graceful degradation を実装する:
-
-```python
-# Neo4j 未接続時はスキップ（例: health_check.py パターン）
-try:
-    from src.data import graph_store as gs
-    if gs.is_available():
-        gs.merge_health(...)
-except Exception:
-    pass  # Neo4j 操作は失敗しても主機能に影響させない
-```
-
 ### 閾値の一元管理
 
 ハードコードを避け、`config/thresholds.yaml` + `th()` ヘルパーを使用する:
@@ -855,8 +651,3 @@ from src.core._thresholds import th
 # 使用例
 MY_THRESHOLD = th("health", "my_threshold", default_value)
 ```
-
-### テストの自動遮断
-
-`tests/conftest.py` の `_block_external_io` フィクスチャが Neo4j/TEI/Grok を全テストで自動モックする。
-外部通信が必要なテストは `@pytest.mark.no_auto_mock` でオプトアウトできる。

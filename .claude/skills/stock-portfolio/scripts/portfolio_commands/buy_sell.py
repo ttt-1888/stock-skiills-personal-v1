@@ -5,7 +5,6 @@ from datetime import date
 from typing import Optional
 
 from portfolio_commands import (
-    HAS_GRAPH_STORE,
     HAS_HISTORY,
     HAS_PORTFOLIO_FORMATTER,
     HAS_PORTFOLIO_MANAGER,
@@ -18,7 +17,6 @@ from portfolio_commands import (
     load_portfolio,
     save_trade,
     sell_position,
-    sync_portfolio,
 )
 
 
@@ -111,15 +109,6 @@ def cmd_buy(
         except Exception as e:
             print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
         _save_trade_market_context()
-
-    # KIK-414: Sync portfolio to Neo4j
-    if HAS_GRAPH_STORE:
-        try:
-            _holdings = load_portfolio(csv_path) if HAS_PORTFOLIO_MANAGER else _fallback_load_csv(csv_path)
-            sync_portfolio(_holdings)
-        except Exception:
-            pass
-
 
 def cmd_sell(
     csv_path: str,
@@ -245,11 +234,3 @@ def cmd_sell(
         except Exception as e:
             print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
         _save_trade_market_context()
-
-    # KIK-414: Sync portfolio to Neo4j
-    if HAS_GRAPH_STORE:
-        try:
-            _holdings = load_portfolio(csv_path) if HAS_PORTFOLIO_MANAGER else _fallback_load_csv(csv_path)
-            sync_portfolio(_holdings)
-        except Exception:
-            pass

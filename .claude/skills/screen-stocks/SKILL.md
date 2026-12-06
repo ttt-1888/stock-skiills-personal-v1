@@ -42,7 +42,7 @@ uv run python .claude/skills/screen-stocks/scripts/run_screen.py --region <regio
 ## テーマスクリーニング（KIK-439）
 
 `--theme <テーマ>` を任意のプリセットと組み合わせて、特定テーマに絞ったスクリーニングができる。
-`trending`/`pullback`/`alpha` プリセットは `--theme` 未対応。
+`pullback`/`alpha` プリセットは `--theme` 未対応。
 
 | テーマキー | 説明 | 対象インダストリー（抜粋） |
 |:---------|:-----|:-----------------------|
@@ -57,43 +57,6 @@ uv run python .claude/skills/screen-stocks/scripts/run_screen.py --region <regio
 | `healthcare` | ヘルスケア・医療機器 | Medical Devices, Health Information Services |
 
 テーマ定義は `config/themes.yaml` で管理。
-
-## トレンドテーマ自動検出（KIK-440）
-
-`--auto-theme` を指定すると、Grok API（X/Web検索）でトレンドテーマを自動検出し、各テーマで既存のスクリーニングを順次実行する。
-
-### パイプライン
-
-1. Grok API がX/Webから注目テーマを3〜5つ検出（信頼度付き）
-2. `themes.yaml` のキーと照合し、有効テーマのみ実行（未対応テーマはスキップ通知）
-3. 各テーマで指定プリセットのスクリーニングを実行
-
-### 制約事項
-
-- `--auto-theme` と `--theme` は排他（同時使用不可）
-- `trending`/`pullback`/`alpha` プリセットとは併用不可
-- `XAI_API_KEY` 必須（未設定時はエラー終了）
-
-### `trending` プリセットとの違い
-
-| | `--preset trending` | `--auto-theme` |
-|:---|:---|:---|
-| 検出対象 | X上の話題の**個別銘柄** | トレンドの**テーマ・セクター** |
-| 粒度 | 銘柄粒度 | テーマ粒度 |
-| スクリーニング | ファンダメンタルズ評価 | テーマ内で任意のプリセットで評価 |
-
-### 実行例
-
-```bash
-# 日本のトレンドテーマで割安株をスクリーニング
-uv run python .../run_screen.py --region japan --preset value --auto-theme
-
-# 米国のトレンドテーマで高成長株
-uv run python .../run_screen.py --region us --preset high-growth --auto-theme
-
-# グローバルのトレンドテーマでデフォルトプリセット
-uv run python .../run_screen.py --preset value --auto-theme
-```
 
 ## スクリーニングモード
 
@@ -111,7 +74,6 @@ uv run python .../run_screen.py --preset value --auto-theme
 - `quality` : クオリティバリュー（高ROE≧15%＋割安。value の ROE 閾値を5%→15%に厳格化した上位集合。収益力の高い割安株に限定）
 - `pullback` : 押し目買い型（上昇トレンド中の一時調整でエントリー。EquityQuery→テクニカル→SR の3段パイプライン。実行に時間がかかります）
 - `alpha` : アルファシグナル（割安＋変化の質＋押し目の3軸統合。EquityQuery→変化の質→押し目判定→2軸スコアリングの4段パイプライン。実行に時間がかかります）
-- `trending` : Xトレンド銘柄（Grok API でX上の話題銘柄を発見→Yahoo Financeでファンダメンタルズ評価。`--theme` でテーマ絞り込み可。XAI_API_KEY 必須）
 - `long-term` : 長期投資適性（高ROE≧15%・EPS成長≧10%・配当≧2%・PER≦25・PBR≦3・時価総額1000億以上。長期保有に適した安定成長銘柄を検索）
 - `shareholder-return` : 株主還元重視（配当利回り+自社株買い利回りの総還元率でランキング。安定度評価付き: ✅安定/📈増加/⚠️一時的/📉低下）
 - `high-growth` : 高成長株（利益不問・売上成長率≧20%・直近四半期売上成長≧10%・PSR≦20・粗利率≧20%。赤字成長企業も対象。PERは使わずPSRでバブル防止）（KIK-432）
@@ -168,9 +130,6 @@ uv run python .../run_screen.py --preset value --auto-theme
 ### Growth モードの出力列
 順位 / 銘柄 / セクター / 株価 / PER / PBR / EPS成長 / 売上成長 / ROE
 
-### Trending モードの出力列
-順位 / 銘柄 / 話題の理由 / 株価 / PER / PBR / 配当利回り / ROE / スコア / 判定
-
 ### Contrarian モードの出力列
 順位 / 銘柄 / 株価 / PER / PBR / RSI / SMA200乖離 / テク / バリュ / ファンダ / 総合 / 判定
 
@@ -212,15 +171,6 @@ uv run python .../run_screen.py --region japan --preset value --with-pullback
 
 # 米国の高配当株 + 押し目フィルタ
 uv run python .../run_screen.py --region us --preset high-dividend --with-pullback
-
-# X (Twitter) で話題の日本株
-uv run python .../run_screen.py --region japan --preset trending
-
-# X で話題のAI関連米国株
-uv run python .../run_screen.py --region us --preset trending --theme "AI"
-
-# X で話題の半導体関連銘柄
-uv run python .../run_screen.py --region japan --preset trending --theme "半導体"
 
 # 日本の長期投資候補
 uv run python .../run_screen.py --region japan --preset long-term
@@ -289,32 +239,4 @@ uv run python .claude/skills/screen-stocks/scripts/run_screen.py --preset moment
 uv run python .../run_screen.py --region japan --preset momentum --sector Technology
 ```
 
-## アノテーション機能 (KIK-418/419)
-
-スクリーニング結果には投資メモと売却履歴に基づくマーカーが自動付与されます。
-
-### マーカー凡例
-
-| マーカー | 意味 | トリガー |
-|:---:|:---|:---|
-| ⚠️ | 懸念メモあり | 投資メモ type=concern |
-| 📝 | 学びメモあり | 投資メモ type=lesson |
-| 👀 | 様子見 | 投資メモ type=observation + 「見送り」「待ち」等キーワード |
-
-### 売却済み銘柄の自動除外
-
-直近90日以内に売却した銘柄はスクリーニング結果から自動除外されます。除外数はメッセージで表示されます。
-
-### データソース
-
-1. Neo4j ナレッジグラフ（優先）
-2. JSON ファイル（Neo4j 未接続時のフォールバック）
-
-## 前提知識統合ルール (KIK-466)
-
-get_context.py の出力に以下がある場合、スクリーニング結果と統合して回答する:
-
-- **常連銘柄（SURFACED 3回以上）**: 「3回連続上位 → 安定して割安評価。詳細レポート推奨」
-- **保有銘柄**: スクリーニング結果に保有銘柄が含まれる場合、「保有中: 追加投資の検討材料」
-- **懸念メモ**: 結果銘柄に懸念メモがあれば「⚠️ 懸念メモあり」と付記
-- **売却済み**: 売却済み銘柄が再度上位に出た場合、「以前売却 → 再エントリーの検討」
+実行結果は `data/history/screen/` にローカル保存されます。グラフ履歴の自動注入やメモ・売却履歴による結果注釈は行いません。

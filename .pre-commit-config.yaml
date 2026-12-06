@@ -9,7 +9,8 @@ repos:
     rev: v1.5.0
     hooks:
       - id: detect-secrets
-        args: [--baseline, .secrets.baseline]
+        entry: python -m detect_secrets.pre_commit_hook
+        args: [--baseline, .secrets.baseline, --no-verify]
         exclude: ^\.secrets\.baseline$
 
   - repo: local

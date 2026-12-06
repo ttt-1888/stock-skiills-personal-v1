@@ -3,12 +3,10 @@
 import sys
 
 from portfolio_commands import (
-    HAS_GRAPH_QUERY,
     HAS_HEALTH_CHECK,
     HAS_HISTORY,
     HAS_PORTFOLIO_FORMATTER,
     format_health_check,
-    get_recent_market_context,
     hc_run_health_check,
     save_health,
     yahoo_client,
@@ -52,23 +50,6 @@ def cmd_health(csv_path: str) -> dict | None:
             alert_str = f"{emoji} {alert_label}".strip() if emoji else "なし"
             print(f"| {symbol} | {pnl_str} | {trend} | {quality} | {alert_str} |")
         print()
-
-    # KIK-406: Market context display
-    if HAS_GRAPH_QUERY:
-        try:
-            ctx = get_recent_market_context()
-            if ctx and ctx.get("indices"):
-                print(f"\n### 市況コンテキスト ({ctx['date']})")
-                for idx in ctx["indices"]:
-                    name = idx.get("name", "?")
-                    price = idx.get("price")
-                    change = idx.get("change_pct")
-                    if price is not None:
-                        change_str = f" ({change:+.2f}%)" if change is not None else ""
-                        print(f"  - {name}: {price:,.2f}{change_str}")
-                print()
-        except Exception:
-            pass
 
     if HAS_HISTORY:
         try:

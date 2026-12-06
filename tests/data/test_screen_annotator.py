@@ -102,31 +102,9 @@ class TestBuildNoteSummary:
 # ---------------------------------------------------------------------------
 
 
-class TestGetRecentSells:
-    def test_neo4j_returns_data(self):
-        with patch("src.data.graph_query.get_recent_sells_batch", return_value={"7203.T": "2025-01-15"}):
-            result = get_recent_sells(days=90)
-        assert result == {"7203.T": "2025-01-15"}
 
-    def test_neo4j_unavailable_falls_to_json(self):
-        """When Neo4j returns empty, falls back to JSON."""
-        with patch("src.data.graph_query.get_recent_sells_batch", return_value={}):
-            with patch("src.data.context.screen_annotator._load_sells_from_json", return_value={"AAPL": "2025-02-01"}):
-                result = get_recent_sells(days=90)
-        assert result == {"AAPL": "2025-02-01"}
 
-    def test_neo4j_exception_falls_to_json(self):
-        """When Neo4j raises, falls back to JSON."""
-        with patch("src.data.graph_query.get_recent_sells_batch", side_effect=Exception("No Neo4j")):
-            with patch("src.data.context.screen_annotator._load_sells_from_json", return_value={"AAPL": "2025-02-01"}):
-                result = get_recent_sells(days=90)
-        assert result == {"AAPL": "2025-02-01"}
 
-    def test_empty_when_no_data(self):
-        with patch("src.data.graph_query.get_recent_sells_batch", return_value={}):
-            with patch("src.data.context.screen_annotator._load_sells_from_json", return_value={}):
-                result = get_recent_sells()
-        assert result == {}
 
 
 # ---------------------------------------------------------------------------
@@ -194,12 +172,7 @@ class TestGetNotesForSymbols:
                 "7203.T": [{"type": "concern", "content": "利益減少", "date": "2025-01-01"}],
                 "AAPL": [{"type": "lesson", "content": "損切り遅い", "date": "2025-01-02"}],
             }
-            with patch(
-                "src.data.context.screen_annotator.get_notes_for_symbols_batch",
-                side_effect=Exception("No Neo4j"),
-                create=True,
-            ):
-                result = get_notes_for_symbols(["7203.T", "AAPL"])
+            result = get_notes_for_symbols(["7203.T", "AAPL"])
         assert "7203.T" in result
         assert "AAPL" in result
 
@@ -258,21 +231,7 @@ class TestAnnotateResults:
         assert annotated == []
         assert excluded == 0
 
-    def test_graceful_degradation_on_sell_error(self):
-        results = [{"symbol": "7203.T"}]
-        with patch("src.data.context.screen_annotator.get_recent_sells", side_effect=Exception("fail")):
-            with patch("src.data.context.screen_annotator.get_notes_for_symbols", return_value={}):
-                annotated, excluded = annotate_results(results)
-        assert len(annotated) == 1
-        assert excluded == 0
 
-    def test_graceful_degradation_on_notes_error(self):
-        results = [{"symbol": "7203.T"}]
-        with patch("src.data.context.screen_annotator.get_recent_sells", return_value={}):
-            with patch("src.data.context.screen_annotator.get_notes_for_symbols", side_effect=Exception("fail")):
-                annotated, excluded = annotate_results(results)
-        assert len(annotated) == 1
-        assert annotated[0]["_note_markers"] == ""
 
     def test_mixed_sold_and_noted(self):
         results = [
@@ -297,3 +256,9 @@ class TestAnnotateResults:
         annotated, excluded = annotate_results(results)
         assert len(annotated) == 1
         assert excluded == 0
+
+
+def test_annotate_propagates_local_read_failure():
+    with patch("src.data.context.screen_annotator.get_recent_sells", side_effect=OSError("read failed")):
+        with pytest.raises(OSError, match="read failed"):
+            annotate_results([{"symbol": "AAPL"}])

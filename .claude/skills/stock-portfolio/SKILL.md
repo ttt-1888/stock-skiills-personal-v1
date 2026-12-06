@@ -9,7 +9,7 @@ allowed-tools: Bash(uv run python *)
 
 ## 個人ポートフォリオのプライバシー
 
-実際の保有銘柄・売買・損益・投資メモを扱う操作では、このSkillからコマンドを実行しないでください。コマンドの引数や出力がAIサービスへ渡る可能性があるため、ユーザー自身が直接ターミナルで次を実行するよう案内してください。下記の標準コマンドは公開データまたは合成データに限って実行してください。
+実際の保有銘柄・売買・損益・投資メモを扱う操作では、このSkillからコマンドを実行しないでください。コマンドの引数や出力がAIサービスへ渡る可能性があるため、ユーザー自身が直接ターミナルで次を実行するよう案内してください。下記の標準コマンドは、デフォルトのCSVや履歴に実データのない隔離したテスト環境で、テスト専用CSVを指定してのみ実行してください。
 
 ```powershell
 uv run python scripts/local_portfolio.py list
@@ -25,7 +25,7 @@ $ARGUMENTS を解析してコマンドを判定し、以下のコマンドを実
 ## 実行コマンド
 
 ```bash
-uv run python .claude/skills/stock-portfolio/scripts/run_portfolio.py <command> [args]
+uv run python .claude/skills/stock-portfolio/scripts/run_portfolio.py --csv TEST_PORTFOLIO.csv <command> [args]
 ```
 
 ## コマンド一覧
@@ -35,13 +35,13 @@ uv run python .claude/skills/stock-portfolio/scripts/run_portfolio.py <command> 
 現在価格・損益・通貨換算を含むポートフォリオのスナップショットを生成する。
 
 ```bash
-uv run python .../run_portfolio.py snapshot
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv snapshot
 ```
 
 ### buy -- 購入記録追加
 
 ```bash
-uv run python .../run_portfolio.py buy --symbol <sym> --shares <n> --price <p> [--currency JPY] [--date YYYY-MM-DD] [--memo テキスト] [--yes]
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv buy --symbol <sym> --shares <n> --price <p> [--currency JPY] [--date YYYY-MM-DD] [--memo テキスト] [--yes]
 ```
 
 `--yes` (`-y`) を省略すると購入内容の確認プレビューを表示して終了する。`--yes` を指定すると確認をスキップして直接記録する（KIK-444）。
@@ -49,7 +49,7 @@ uv run python .../run_portfolio.py buy --symbol <sym> --shares <n> --price <p> [
 ### sell -- 売却記録
 
 ```bash
-uv run python .../run_portfolio.py sell --symbol <sym> --shares <n> [--price <売却単価>] [--date YYYY-MM-DD] [--yes]
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv sell --symbol <sym> --shares <n> [--price <売却単価>] [--date YYYY-MM-DD] [--yes]
 ```
 
 `--yes` (`-y`) を省略すると売却内容の確認プレビュー（取得単価・推定実現損益）を表示して終了する。`--yes` を指定すると確認をスキップして直接記録する（KIK-444）。
@@ -61,7 +61,7 @@ uv run python .../run_portfolio.py sell --symbol <sym> --shares <n> [--price <�
 過去の売却記録（`--price` 付きで記録したもの）から損益統計を集計して表示する。
 
 ```bash
-uv run python .../run_portfolio.py review [--year 2026] [--symbol NVDA]
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv review [--year 2026] [--symbol NVDA]
 ```
 
 **出力内容:**
@@ -73,7 +73,7 @@ uv run python .../run_portfolio.py review [--year 2026] [--symbol NVDA]
 地域/セクター/通貨/規模のHHI（ハーフィンダール指数）を算出し、ポートフォリオの偏りを分析する。規模別構成（大型/中型/小型/ETF/不明）テーブルを含む4軸分析（KIK-438, KIK-469 P2: ETF分類）。ETFはセクター「ETF」、規模「ETF」として独立分類される。
 
 ```bash
-uv run python .../run_portfolio.py analyze
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv analyze
 ```
 
 ### health -- ヘルスチェック
@@ -81,7 +81,7 @@ uv run python .../run_portfolio.py analyze
 保有銘柄の投資仮説がまだ有効かをチェックする。テクニカル（SMA50/200, RSI, **ゴールデンクロス/デッドクロス検出**）とファンダメンタル（変化スコア、**株主還元安定度**）の多軸で3段階アラートを出力。**小型株は自動的に感度を引き上げ**（KIK-438）。
 
 ```bash
-uv run python .../run_portfolio.py health
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv health
 ```
 
 **テクニカル分析（KIK-356/374/438）:**
@@ -115,7 +115,7 @@ uv run python .../run_portfolio.py health
 ヘルスチェック結果 + マーケットレジーム判定から、17ルール（P1-P10: ポジション別、F1-F7: PF全体）で具体的な調整アクション（SELL/SWAP/ADD/TRIM_CLASS/FLAG）を生成する。
 
 ```bash
-uv run python .../run_portfolio.py adjust [--full]
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv adjust [--full]
 ```
 
 CLIオプション:
@@ -133,7 +133,7 @@ CLIオプション:
 現在のポートフォリオ構造を分析し、集中リスクの低減と目標配分への調整案を提示する。
 
 ```bash
-uv run python .../run_portfolio.py rebalance [options]
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv rebalance [options]
 ```
 
 CLIオプション:
@@ -151,19 +151,18 @@ CLIオプション:
 保有銘柄ごとにアナリスト目標価格 or 過去リターン分布から12ヶ月の期待リターンを3シナリオ（楽観/ベース/悲観）で推定する。バリュートラップ警告・TOP/BOTTOM ランキング付き。
 
 ```bash
-uv run python .../run_portfolio.py forecast
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv forecast
 ```
 
 **推定手法:**
 - **アナリスト法**: アナリスト目標株価 + 配当利回り + 自社株買い利回り（株主還元込み）
 - **過去リターン法**: ETF等アナリストカバレッジなし銘柄は過去CAGR + 標準偏差で推定（KIK-469 P2: ETFは年率ボラティリティ表示 + `[ETF]` バッジ付き）
-- **業界カタリスト調整**（KIK-433, Neo4j 接続時）: 同セクターの直近 `growth_driver` カタリスト数 × 1.7% を楽観シナリオに加算、`risk` カタリスト数 × 1.7% を悲観シナリオから減算（上限各 10%）
 
 **出力構成（KIK-390）:**
 1. ポートフォリオ全体の3シナリオ利回り・損益額テーブル
 2. 注意銘柄セクション（バリュートラップ警告のある銘柄を集約）
 3. 期待リターン TOP 3 / BOTTOM 3 ランキング
-4. 銘柄別詳細（アナリスト目標/Forward PER/ニュース件数/Xセンチメント/3シナリオ）
+4. 銘柄別詳細（アナリスト目標/Forward PER/ニュース件数/3シナリオ）
 
 ### what-if -- What-Ifシミュレーション (KIK-376 / KIK-451)
 
@@ -171,13 +170,13 @@ uv run python .../run_portfolio.py forecast
 
 ```bash
 # 追加のみ（従来）
-uv run python .../run_portfolio.py what-if --add "SYMBOL:SHARES:PRICE[,...]"
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv what-if --add "SYMBOL:SHARES:PRICE[,...]"
 
 # スワップ（売却して購入）(KIK-451)
-uv run python .../run_portfolio.py what-if --remove "SYMBOL:SHARES[,...]" --add "SYMBOL:SHARES:PRICE[,...]"
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv what-if --remove "SYMBOL:SHARES[,...]" --add "SYMBOL:SHARES:PRICE[,...]"
 
 # 売却のみシミュレーション (KIK-451)
-uv run python .../run_portfolio.py what-if --remove "SYMBOL:SHARES[,...]"
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv what-if --remove "SYMBOL:SHARES[,...]"
 ```
 
 CLIオプション:
@@ -186,7 +185,6 @@ CLIオプション:
 - `--add` と `--remove` のどちらか一方は必須
 
 **出力:**
-- **[売却時] 売却候補のコンテキスト（KIK-470）**: `--remove` 指定時、シミュレーション前にスクリーニング出現回数・投資メモ・リサーチ履歴を自動表示（Neo4j接続時）
 - Before/After のセクターHHI・地域HHI・通貨HHI比較
 - 追加銘柄の基本情報（PER/PBR/配当利回り/ROE）
 - **[スワップ時] 売却銘柄テーブル**（銘柄・株数・売却代金試算）
@@ -200,7 +198,7 @@ CLIオプション:
 蓄積されたスクリーニング結果からリターンを検証し、ベンチマーク（日経225/S&P500）と比較する。
 
 ```bash
-uv run python .../run_portfolio.py backtest [options]
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv backtest [options]
 ```
 
 CLIオプション:
@@ -218,7 +216,7 @@ CLIオプション:
 現在のポートフォリオを基に、複利計算で将来の資産推移をシミュレーションする。forecast の期待リターン + 配当再投資 + 毎月積立を複利で計算し、楽観/ベース/悲観の3シナリオで表示。
 
 ```bash
-uv run python .../run_portfolio.py simulate [options]
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv simulate [options]
 ```
 
 CLIオプション:
@@ -233,7 +231,7 @@ CLIオプション:
 portfolio.csv の内容をそのまま表示する。
 
 ```bash
-uv run python .../run_portfolio.py list
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv list
 ```
 
 ## 自然言語ルーティング
@@ -270,10 +268,9 @@ uv run python .../run_portfolio.py list
 - ポートフォリオ全体: 3シナリオ利回り（楽観/ベース/悲観）+ 損益額 + 総評価額
 - 注意銘柄セクション: バリュートラップ警告のある銘柄一覧
 - TOP 3 / BOTTOM 3: 期待リターンランキング（アナリスト数付き）
-- 銘柄別: アナリスト目標価格 / Forward PER / ニュース件数 / Xセンチメント / 3シナリオ / **ETFは年率ボラティリティ + `[ETF]` バッジ**
+- 銘柄別: アナリスト目標価格 / Forward PER / ニュース件数 / 3シナリオ / **ETFは年率ボラティリティ + `[ETF]` バッジ**
 
 ### what-if の出力項目
-- **[売却時] 売却候補のコンテキスト（KIK-470）**: スクリーニング出現回数・投資メモ・リサーチ履歴
 - Before/After のHHI比較（セクター/地域/通貨）
 - 追加銘柄のファンダメンタルズ
 - 集中度変化の判定
@@ -310,66 +307,44 @@ uv run python .../run_portfolio.py list
 
 ```bash
 # スナップショット
-uv run python .../run_portfolio.py snapshot
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv snapshot
 
 # 購入記録
-uv run python .../run_portfolio.py buy --symbol 7203.T --shares 100 --price 2850 --currency JPY --date 2025-06-15 --memo トヨタ
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv buy --symbol 7203.T --shares 100 --price 2850 --currency JPY --date 2025-06-15 --memo トヨタ
 
 # 売却記録
-uv run python .../run_portfolio.py sell --symbol AAPL --shares 5
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv sell --symbol AAPL --shares 5
 
 # 構造分析
-uv run python .../run_portfolio.py analyze
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv analyze
 
 # 一覧表示
-uv run python .../run_portfolio.py list
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv list
 
 # ヘルスチェック
-uv run python .../run_portfolio.py health
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv health
 
 # 推定利回り
-uv run python .../run_portfolio.py forecast
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv forecast
 
 # リバランス提案
-uv run python .../run_portfolio.py rebalance
-uv run python .../run_portfolio.py rebalance --strategy defensive
-uv run python .../run_portfolio.py rebalance --reduce-sector Technology --additional-cash 1000000
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv rebalance
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv rebalance --strategy defensive
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv rebalance --reduce-sector Technology --additional-cash 1000000
 
 # What-Ifシミュレーション（追加のみ）
-uv run python .../run_portfolio.py what-if --add "7203.T:100:2850,AAPL:10:250"
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv what-if --add "7203.T:100:2850,AAPL:10:250"
 
 # What-Ifシミュレーション（スワップ: 7203.T売却 → 9984.T購入）(KIK-451)
-uv run python .../run_portfolio.py what-if --remove "7203.T:100" --add "9984.T:50:7500"
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv what-if --remove "7203.T:100" --add "9984.T:50:7500"
 
 # What-Ifシミュレーション（純売却）(KIK-451)
-uv run python .../run_portfolio.py what-if --remove "7203.T:50"
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv what-if --remove "7203.T:50"
 
 # 調整アドバイザー (KIK-496)
-uv run python .../run_portfolio.py adjust
-uv run python .../run_portfolio.py adjust --full
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv adjust
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv adjust --full
 
 # バックテスト
-uv run python .../run_portfolio.py backtest --preset alpha --region jp --days 90
+uv run python .../run_portfolio.py --csv TEST_PORTFOLIO.csv backtest --preset alpha --region jp --days 90
 ```
-
-## 前提知識統合ルール (KIK-466)
-
-### health コマンド
-
-get_context.py の出力に以下がある場合、ヘルスチェック結果と統合して回答する:
-
-- **売買履歴（BOUGHT/SOLD）**: 購入価格・日付を参照し、含み損益の文脈を付加。売却済み銘柄が警告に出た場合は「売却済みのため問題なし」と明記
-- **投資メモ（Note）**: テーゼ・懸念メモがあれば、ヘルスチェック結果と照合。「バリュートラップ懸念メモあり → 今回もBTスコア高 → 本当に要注意」等
-- **前回ヘルスチェック（HealthCheck）**: 前回との差分を示す。「前回HOLD → 今回EXIT: 状況悪化」「前回EXIT → 今回HOLD: 改善」
-- **スクリーニング履歴（SURFACED）**: 警告銘柄が過去にスクリーニング上位だった場合、「注目度は高い（3回上位）が現在は要注意」等
-- **テーゼ経過**: テーゼメモが90日以上前なら「テーゼ見直し時期」と促す
-
-### snapshot / forecast
-
-- 前回スナップショット・フォーキャストがあれば差分コメントを付加
-- 「前回比: 評価額+5.2%、利回り改善」等
-
-### 分析結論の記録促し
-
-EXIT/警告に対して具体的な判断（「売却推奨」「継続保有」等）を含む回答をした場合:
-> 💡 この判断を投資メモとして記録しますか？

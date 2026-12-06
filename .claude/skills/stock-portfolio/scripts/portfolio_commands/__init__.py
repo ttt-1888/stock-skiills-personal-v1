@@ -11,7 +11,6 @@ from typing import Optional
 
 from src.data import yahoo_client
 from src.core.ticker_utils import infer_country as _infer_country
-from scripts.common import print_removal_contexts
 
 # ---------------------------------------------------------------------------
 # Optional module imports — registry-based bulk import (KIK-393)
@@ -76,12 +75,6 @@ _IMPORT_REGISTRY = [
     ]),
     ("src.output.portfolio_formatter", "SHAREHOLDER_ANALYSIS_FMT", [
         ("format_shareholder_return_analysis", None),
-    ]),
-    ("src.data.graph_query", "GRAPH_QUERY", [
-        ("get_recent_market_context", None),
-    ]),
-    ("src.data.graph_store", "GRAPH_STORE", [
-        ("sync_portfolio", None),
     ]),
     ("src.core.portfolio.portfolio_manager", "PERFORMANCE_REVIEW", [
         ("get_performance_review", None),

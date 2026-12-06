@@ -6,7 +6,7 @@ consistent conflict detection across save-time and display-time.
 Handles:
 - CJK tokenization (Japanese text without spaces)
 - Content-based trigger/action parsing (legacy data compatibility)
-- Keyword + optional TEI embedding similarity
+- Keyword similarity
 """
 
 import re
@@ -113,30 +113,6 @@ def extract_action(lesson: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Embedding similarity (optional TEI)
-# ---------------------------------------------------------------------------
-
-def embedding_similarity(text_a: str, text_b: str) -> Optional[float]:
-    """Compute cosine similarity via TEI embeddings. Returns None if unavailable."""
-    try:
-        from src.data import embedding_client
-        if not embedding_client.is_available():
-            return None
-        emb_a = embedding_client.get_embedding(text_a)
-        emb_b = embedding_client.get_embedding(text_b)
-        if emb_a is None or emb_b is None:
-            return None
-        dot = sum(a * b for a, b in zip(emb_a, emb_b))
-        norm_a = sum(a * a for a in emb_a) ** 0.5
-        norm_b = sum(b * b for b in emb_b) ** 0.5
-        if norm_a == 0 or norm_b == 0:
-            return 0.0
-        return dot / (norm_a * norm_b)
-    except Exception:
-        return None
-
-
-# ---------------------------------------------------------------------------
 # Unified conflict detection
 # ---------------------------------------------------------------------------
 
@@ -148,8 +124,7 @@ def find_conflicts(
 ) -> list[dict]:
     """Detect conflicts between a new lesson and existing lessons.
 
-    Uses CJK-aware tokenization, content-based trigger/action parsing,
-    and optional TEI embedding similarity.
+    Uses CJK-aware tokenization and content-based trigger/action parsing.
 
     Returns list of {existing_lesson, similarity, conflict_type, conflict_detail}.
     """
@@ -178,12 +153,6 @@ def find_conflicts(
         trigger_sim = keyword_similarity(new_trigger, ex_trigger) if new_trigger and ex_trigger else 0.0
         text_sim = keyword_similarity(new_text, ex_text)
         sim = trigger_sim * 0.6 + text_sim * 0.4 if trigger_sim > 0 else text_sim
-
-        # TEI embedding fallback
-        if 0.2 < sim < similarity_threshold:
-            emb_sim = embedding_similarity(new_text, ex_text)
-            if emb_sim is not None:
-                sim = max(sim, emb_sim)
 
         if sim < similarity_threshold:
             continue

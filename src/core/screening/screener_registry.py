@@ -40,7 +40,7 @@ class ScreenerSpec:
         If False, legacy mode auto-switches to query mode.
     category : str
         Dispatch category: "query" (QueryScreener-based), "growth",
-        "pullback", "alpha", "contrarian", "momentum", "special" (trending).
+        "pullback", "alpha", "contrarian", or "momentum".
     step_messages : tuple[str, str]
         (step1_msg, step2_template) for progress output.
         step2_template uses ``{n}`` for result count.
@@ -248,18 +248,16 @@ def run_screener_with_spec(
 # ---------------------------------------------------------------------------
 
 def build_default_registry() -> ScreenerRegistry:
-    """Build the default registry with all 15 presets."""
+    """Build the default registry of supported presets."""
     # Lazy imports to avoid circular dependencies
     from src.core.screening.screener import (
         QueryScreener, PullbackScreener, AlphaScreener,
         GrowthScreener, ContrarianScreener, MomentumScreener,
-        TrendingScreener,
     )
     from src.output.formatter import (
         format_query_markdown, format_pullback_markdown,
         format_alpha_markdown, format_growth_markdown,
         format_contrarian_markdown, format_momentum_markdown,
-        format_trending_markdown,
     )
 
     # Try to import optional shareholder-return formatter
@@ -422,17 +420,6 @@ def build_default_registry() -> ScreenerRegistry:
             "Step 1: モメンタム条件で絞り込み中...",
             "Step 2-3 完了: {n}銘柄がモメンタム条件に合致",
         ),
-    ))
-
-    # --- Trending (special: uses run_trending_mode) ---
-    registry.register(ScreenerSpec(
-        preset="trending",
-        screener_class=TrendingScreener,
-        formatter=format_trending_markdown,
-        display_name="Xトレンド銘柄",
-        supports_theme=False,
-        supports_legacy=False,
-        category="special",
     ))
 
     return registry

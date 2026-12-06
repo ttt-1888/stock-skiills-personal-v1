@@ -87,29 +87,3 @@ def _recommend_skill(history: dict, is_bookmarked: bool,
         return ("report", "過去データあり → レポート", "既知")
 
     return ("report", "未知の銘柄 → ゼロから調査", "未知")
-
-
-def _check_bookmarked(symbol: str, _graph_store=None) -> bool:
-    """Check if symbol is in any watchlist via Neo4j.
-
-    Args:
-        symbol: Ticker symbol to check.
-        _graph_store: graph_store module (dependency injection for testability).
-            When None, imports from src.data at call time.
-    """
-    if _graph_store is None:
-        from src.data import graph_store as _graph_store
-    driver = _graph_store._get_driver()
-    if driver is None:
-        return False
-    try:
-        with driver.session() as session:
-            result = session.run(
-                "MATCH (w:Watchlist)-[:BOOKMARKED]->(s:Stock {symbol: $symbol}) "
-                "RETURN count(w) AS cnt",
-                symbol=symbol,
-            )
-            record = result.single()
-            return record["cnt"] > 0 if record else False
-    except Exception:
-        return False

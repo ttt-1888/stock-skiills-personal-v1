@@ -15,8 +15,6 @@ from src.core.health.trend import check_trend_health
 from src.core.health.quality import check_change_quality
 from src.core.health.alert import compute_alert_level, ALERT_NONE
 from src.core.health.labels import check_long_term_suitability
-from src.core.health.community import _compute_community_concentration
-from src.core.health.theme import _compute_theme_exposure
 from src.core.value_trap import detect_value_trap as _detect_value_trap
 
 
@@ -164,16 +162,6 @@ def run_health_check(csv_path: str, client) -> dict:
     small_cap_weight = small_cap_value / total_value if total_value > 0 else 0.0
     small_cap_alloc = check_small_cap_allocation(small_cap_weight)
 
-    # KIK-549: Community concentration analysis
-    community_concentration = _compute_community_concentration(
-        results, eval_by_symbol, total_value,
-    )
-
-    # KIK-604: Theme exposure analysis
-    theme_exposure = _compute_theme_exposure(
-        results, eval_by_symbol, total_value,
-    )
-
     # KIK-469 Phase 2: Partition positions into stocks and ETFs
     stock_positions = [
         r for r in results
@@ -194,6 +182,4 @@ def run_health_check(csv_path: str, client) -> dict:
             **counts,
         },
         "small_cap_allocation": small_cap_alloc,
-        "community_concentration": community_concentration,
-        "theme_exposure": theme_exposure,
     }

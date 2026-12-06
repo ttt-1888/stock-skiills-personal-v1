@@ -20,7 +20,6 @@ from src.core.screening.screener_registry import (
     build_default_registry,
     run_screener_with_spec,
 )
-from src.core.screening.trending_screener import TrendingScreener
 from src.core.screening.value_screener import ValueScreener
 
 __all__ = [
@@ -29,7 +28,6 @@ __all__ = [
     "PullbackScreener",
     "AlphaScreener",
     "GrowthScreener",
-    "TrendingScreener",
     "ContrarianScreener",
     "MomentumScreener",
     "ScreenerSpec",

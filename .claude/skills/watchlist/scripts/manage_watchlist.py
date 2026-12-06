@@ -7,8 +7,6 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 
-from scripts.common import print_suggestions
-
 WATCHLIST_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "data", "watchlists")
 
 
@@ -33,18 +31,6 @@ def _save(name, symbols):
     symbols = sorted(set(symbols))
     with open(_path(name), "w") as f:
         json.dump(symbols, f, indent=2, ensure_ascii=False)
-    # Sync to Neo4j (view) -- graceful degradation
-    try:
-        from src.data.graph_store import merge_watchlist, merge_stock
-        from src.data.history import _build_embedding
-        for sym in symbols:
-            merge_stock(symbol=sym)
-        sem_summary, emb = _build_embedding(
-            "watchlist", name=name, symbols=symbols)
-        merge_watchlist(name, symbols,
-                        semantic_summary=sem_summary, embedding=emb)
-    except Exception:
-        pass
 
 
 def cmd_list():
@@ -74,8 +60,6 @@ def cmd_add(name, new_symbols):
     symbols.extend(new_symbols)
     _save(name, symbols)
     print(f"'{name}' に {len(new_symbols)} 銘柄を追加しました: {', '.join(new_symbols)}")
-    for s in new_symbols:
-        print_suggestions(symbol=s, context_summary=f"ウォッチリスト追加: {s}")
 
 
 def cmd_remove(name, remove_symbols):
@@ -87,9 +71,6 @@ def cmd_remove(name, remove_symbols):
         print(f"'{name}' から {len(removed)} 銘柄を削除しました: {', '.join(removed)}")
     else:
         print("該当する銘柄が見つかりませんでした。")
-    if removed:
-        for s in removed:
-            print_suggestions(symbol=s, context_summary=f"ウォッチリスト削除: {s}")
 
 
 def main():

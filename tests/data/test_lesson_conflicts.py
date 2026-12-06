@@ -24,21 +24,6 @@ class TestKeywordSimilarity:
         assert _keyword_similarity("", "") == 0.0
 
 
-class TestEmbeddingSimilarity:
-    def test_returns_none_when_unavailable(self):
-        from src.data.note_manager import _embedding_similarity
-        with patch("src.data.embedding_client.is_available", return_value=False):
-            assert _embedding_similarity("a", "b") is None
-
-    def test_returns_float_when_available(self):
-        from src.data.note_manager import _embedding_similarity
-        with patch("src.data.embedding_client.is_available", return_value=True), \
-             patch("src.data.embedding_client.get_embedding", side_effect=[
-                 [1.0, 0.0, 0.0],
-                 [1.0, 0.0, 0.0],
-             ]):
-            sim = _embedding_similarity("a", "a")
-            assert sim == pytest.approx(1.0)
 
 
 class TestCheckLessonConflicts:

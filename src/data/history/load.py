@@ -1,6 +1,7 @@
 """History store load/query functions (KIK-512 split)."""
 
 import json
+import logging
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -47,8 +48,8 @@ def load_history(
             with open(fp, encoding="utf-8") as f:
                 data = json.load(f)
             results.append(data)
-        except (json.JSONDecodeError, OSError):
-            # Skip corrupted files
+        except (json.JSONDecodeError, OSError) as exc:
+            logging.warning("履歴ファイルを読み込めませんでした: %s (%s)", fp, exc)
             continue
 
     return results

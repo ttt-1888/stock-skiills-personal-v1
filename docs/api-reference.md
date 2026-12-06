@@ -13,9 +13,9 @@ Centralised threshold loader (KIK-446).
 
 ### src.core.action_item_bridge
 
-Action item bridge: detect -> dedup -> Neo4j save (KIK-472).
+Detect action items for local display without persistent graph storage.
 
-- `process_action_items(suggestions: list[dict], health_data: dict | None=None, context: dict | None=None, *, graph_writer: GraphWriter | None=None) -> list[dict]` — Detect action items, deduplicate them, and save new items to Neo4j.
+- `process_action_items(suggestions: list[dict], health_data: dict | None=None, context: dict | None=None) -> list[dict]` — Detect and deduplicate action items within the supplied inputs.
 
 ### src.core.action_item_detector
 
@@ -38,11 +38,6 @@ Shared utility functions used across multiple core modules.
 Alert level computation for portfolio health checks (KIK-576).
 
 - `compute_alert_level(trend_health: dict, change_quality: dict, stock_detail=None, return_stability: dict | None=None, is_small_cap: bool=False) -> dict` — Compute 3-level alert from trend and change quality.
-
-### src.core.health.community
-
-Community concentration analysis for portfolio health checks (KIK-549, KIK-576).
-
 
 ### src.core.health.etf
 
@@ -67,11 +62,6 @@ Change quality evaluation for portfolio health checks (KIK-576).
 Portfolio health check orchestrator (KIK-576).
 
 - `run_health_check(csv_path: str, client) -> dict` — Run health check on all portfolio holdings.
-
-### src.core.health.theme
-
-Theme exposure analysis for portfolio health checks (KIK-604).
-
 
 ### src.core.health.theme_balance
 
@@ -358,28 +348,6 @@ Small-cap classification and allocation rules (KIK-438/574).
 - `classify_market_cap(market_cap: float | None, region_code: str) -> str` — Classify stock size from market cap and region code.
 - `check_small_cap_allocation(small_cap_weight: float) -> dict` — Check portfolio-level small-cap allocation.
 
-### src.core.ports.graph
-
-Graph port interfaces for Neo4j graph store abstraction (KIK-513).
-
-
-#### class GraphReader
-Read-only access to the investment knowledge graph.
-
-- `get_last_health_check_date() -> str | None` — Return the ISO date string of the most recent health check, or None.
-- `get_old_thesis_notes(older_than_days: int=90) -> list[dict]` — Return thesis notes older than *older_than_days* days.
-- `get_upcoming_events(within_days: int=7) -> list[dict]` — Return upcoming events within *within_days* days.
-- `get_recurring_picks(min_count: int=3) -> list[dict]` — Return stocks that appear in screenings >= *min_count* times.
-- `get_concern_notes(limit: int=5) -> list[dict]` — Return the most recent concern-type investment notes.
-- `get_current_holdings() -> list[dict]` — Return current portfolio holdings from the graph.
-- `get_industry_research_for_linking(sector: str, days: int=14, limit: int=1) -> list[dict]` — Return recent industry research nodes matching *sector*.
-- `get_open_action_items() -> list[dict]` — Return open/pending action items from the graph.
-
-#### class GraphWriter
-Write operations for the investment knowledge graph.
-
-- `merge_action_item(*, action_id: str, action_date: str, trigger_type: str, title: str, symbol: str, urgency: str, source_node_id: str | None=None) -> bool` — Create or update an ActionItem node. Returns True on success.
-
 ### src.core.ports.market_data
 
 ISP-compliant Protocol interfaces for yahoo_client roles (KIK-516).
@@ -408,48 +376,6 @@ Provides macro-economic indicator data.
 
 - `get_macro_indicators() -> list[dict]` — Return current values for macro indicators (S&P500, VIX, etc.).
 
-### src.core.ports.research
-
-Protocol interfaces for grok_client (KIK-513 DIP + KIK-516 ISP).
-
-
-#### class ResearchSearcher
-Searches X/web for stock, market, industry, and business research.
-
-- `search_stock_deep(symbol: str, company_name: str='', timeout: int=30, context: str='') -> dict` — Deep research on a stock via X and web search.
-- `search_x_sentiment(symbol: str, company_name: str='', timeout: int=30, context: str='') -> dict` — Search X for market sentiment on a stock.
-- `search_industry(industry_or_theme: str, timeout: int=30, context: str='') -> dict` — Research an industry or investment theme via X and web.
-- `search_market(market_or_index: str, timeout: int=30, context: str='') -> dict` — Research a market or index via X and web search.
-- `search_business(symbol: str, company_name: str='', timeout: int=60, context: str='') -> dict` — Research a company's business model via X and web search.
-
-#### class TrendingSearcher
-Discovers trending stocks and themes from X/web (KIK-440).
-
-- `search_trending_stocks(region: str='japan', theme: Optional[str]=None, timeout: int=60) -> dict` — Search X for currently trending stocks in a market region.
-- `get_trending_themes(region: str='global', timeout: int=30) -> dict` — Discover trending investment themes via Grok X/Web search.
-
-#### class TextSynthesizer
-Synthesises free-form text using the Grok API (KIK-452).
-
-- `synthesize_text(prompt: str, timeout: int=20) -> str` — Run a pure text-synthesis call (no search tools).
-
-#### class GrokAvailability
-Reports API availability and error state (KIK-431).
-
-- `is_available() -> bool` — Return True when the API key is configured and no fatal error.
-- `get_error_status() -> dict` — Return the current error state dict.
-
-#### class ResearchClient
-Broad interface for dependency injection of grok_client (KIK-513).
-
-- `is_available() -> bool` — Return True if the client is configured and ready to use.
-- `get_error_status() -> dict` — Return the current API error status dict.
-- `search_stock_deep(symbol: str, company_name: str='', timeout: int=30, context: str='') -> dict` — Run deep research for a single stock.
-- `search_x_sentiment(symbol: str, company_name: str='', timeout: int=30, context: str='') -> dict` — Fetch X (Twitter) sentiment for *symbol*.
-- `search_industry(industry_or_theme: str, timeout: int=30, context: str='') -> dict` — Run industry/theme research.
-- `search_market(market_or_index: str, timeout: int=30, context: str='') -> dict` — Run market overview research.
-- `search_business(symbol: str, company_name: str='', timeout: int=60, context: str='') -> dict` — Run business model research for *symbol*.
-
 ### src.core.ports.storage
 
 Storage port interfaces for history_store and note_manager abstraction (KIK-513).
@@ -471,30 +397,21 @@ Storage for investment notes (thesis, concern, lesson, etc.).
 
 ### src.core.proactive_engine
 
-Proactive action suggestions based on accumulated knowledge graph (KIK-435).
+Local, rule-based follow-up suggestions from execution results.
 
-- `get_suggestions(context: str='', symbol: str='', sector: str='', *, graph_reader: GraphReader | None=None) -> list[dict]` — Return proactive suggestions from the knowledge graph (KIK-435).
+- `get_suggestions(context: str='', symbol: str='', sector: str='') -> list[dict]` — Return local context-based suggestions.
 - `format_suggestions(suggestions: list[dict]) -> str` — Format suggestion list as markdown for display after skill output.
 
 #### class ProactiveEngine
-Generate proactive next-action suggestions from the knowledge graph.
+Generate follow-up suggestions without external services.
 
-- `get_suggestions(context: str='', symbol: str='', sector: str='') -> list[dict]` — Return up to 3 suggestions sorted by urgency (high > medium > low).
-
-### src.core.research.researcher
-
-Deep research orchestration for stocks, industries, and markets (KIK-367).
-
-- `research_stock(symbol: str, yahoo_client_module: StockInfoProvider, *, research_client: ResearchClient | None=None) -> dict` — Run comprehensive stock research combining yfinance and Grok API.
-- `research_industry(theme: str, *, research_client: ResearchClient | None=None) -> dict` — Run industry/theme research via Grok API.
-- `research_market(market: str, yahoo_client_module=None, *, research_client: ResearchClient | None=None) -> dict` — Run market overview research via yfinance + Grok.
-- `research_business(symbol: str, yahoo_client_module: StockInfoProvider, *, research_client: ResearchClient | None=None) -> dict` — Run business model research combining yfinance and Grok.
+- `get_suggestions(context: str='', symbol: str='', sector: str='') -> list[dict]` — Return suggestions based on the provided execution context.
 
 ### src.core.return_estimate
 
 Portfolio return estimation with 3 scenarios (KIK-359).
 
-- `estimate_stock_return(symbol: str, stock_detail: dict, news: Optional[list]=None, x_sentiment: Optional[dict]=None, industry_catalysts: Optional[dict]=None) -> dict` — Estimate return for a single stock/ETF.
+- `estimate_stock_return(symbol: str, stock_detail: dict, news: Optional[list]=None) -> dict` — Estimate return for a single stock/ETF.
 - `estimate_portfolio_return(csv_path: str, yahoo_client_module) -> dict` — Estimate returns for the entire portfolio.
 
 ### src.core.risk.correlation
@@ -660,7 +577,7 @@ Backward-compatible re-export of screener classes and registry (KIK-422, KIK-514
 ScreenerRegistry: Strategy/Factory pattern for screening dispatch (KIK-514).
 
 - `run_screener_with_spec(spec: ScreenerSpec, yahoo_client, region_code: str, region_config: RegionConfig, *, top_n: int=20, sector: Optional[str]=None, theme: Optional[str]=None, args=None) -> list[dict]` — Instantiate screener from *spec* and run screening for one region.
-- `build_default_registry() -> ScreenerRegistry` — Build the default registry with all 15 presets.
+- `build_default_registry() -> ScreenerRegistry` — Build the default registry of supported presets.
 
 #### class ScreenerSpec
 Specification for a single screening preset.
@@ -709,17 +626,6 @@ Technical indicators for pullback-in-uptrend screening (KIK-332).
 - `detect_pullback_in_uptrend(hist: pd.DataFrame) -> dict` — Detect pullback buying opportunity in an uptrend.
 - `detect_momentum_surge(hist: pd.DataFrame, fifty_day_avg_change_pct: float | None=None, fifty_two_week_high_change_pct: float | None=None) -> dict` — Detect momentum surge / breakout signals (KIK-506).
 
-### src.core.screening.trending_screener
-
-TrendingScreener: X (Twitter) trending stocks with fundamental enrichment.
-
-
-#### class TrendingScreener
-Screen stocks trending on X (Twitter) with fundamental enrichment.
-
-- `classify(value_score: float) -> str`
-- `screen(region: str='japan', theme: Optional[str]=None, top_n: int=20, timeout: int=60) -> tuple` — Run the trending stock screening pipeline.
-
 ### src.core.screening.value_screener
 
 ValueScreener: legacy symbol-list-based value screening.
@@ -755,9 +661,8 @@ Value trap detection (extracted from health_check.py, KIK-392).
 
 ### src.data.context.auto_context
 
-Auto graph context injection for user prompts (KIK-411/420/427).
+Local investment-lesson selection and formatting helpers.
 
-- `get_context(user_input: str) -> Optional[dict]` — Auto-detect symbol in user input and retrieve graph context.
 
 ### src.data.context.constraint_extractor
 
@@ -779,15 +684,6 @@ Freshness label and threshold logic for graph context (KIK-427/428).
 - `freshness_label(date_str: str) -> str` — Return freshness label for a date string.
 - `freshness_action(label: str) -> str` — Return recommended action for a freshness label.
 
-### src.data.context.grok_context
-
-Compact knowledge context extraction for Grok API prompt injection (KIK-488).
-
-- `get_stock_context(symbol: str) -> str` — Extract compact context for a specific stock symbol.
-- `get_industry_context(industry_or_theme: str) -> str` — Extract compact context for industry/theme research.
-- `get_market_context() -> str` — Extract compact context for market research.
-- `get_business_context(symbol: str) -> str` — Extract compact context for business model analysis.
-
 ### src.data.context.screen_annotator
 
 Screen result annotator -- enrich screening results with sell/note context (KIK-418/419).
@@ -796,249 +692,10 @@ Screen result annotator -- enrich screening results with sell/note context (KIK-
 - `get_notes_for_symbols(symbols: list[str], note_types: Optional[list[str]]=None) -> dict[str, list[dict]]` — Get notes for symbols. Returns {symbol: [{type, content, date}]}.
 - `annotate_results(results: list[dict], sell_lookback_days: int=90) -> tuple[list[dict], int]` — Annotate screening results with sell history and note markers.
 
-### src.data.context.screening_context
-
-GraphRAG context aggregator for screening output (KIK-452).
-
-- `get_screening_graph_context(symbols: list[str], sectors: list[str], days: int=7) -> dict` — Aggregate knowledge graph context for a set of screened symbols.
-
 ### src.data.context.skill_recommender
 
 Graph-state analysis and skill recommendation (KIK-411/414).
 
-
-### src.data.context.summary_builder
-
-Semantic summary template builders for Neo4j vector search (KIK-420).
-
-- `build_screen_summary(screen_date: str, preset: str, region: str, top_symbols: list[str] | None=None) -> str` — Build summary for a Screen node.
-- `build_report_summary(symbol: str, name: str='', score: float=0, verdict: str='', sector: str='') -> str` — Build summary for a Report node.
-- `build_trade_summary(trade_date: str, trade_type: str, symbol: str, shares: int=0, memo: str='') -> str` — Build summary for a Trade node.
-- `build_health_summary(health_date: str, summary: dict | None=None) -> str` — Build summary for a HealthCheck node.
-- `build_research_summary(research_type: str, target: str, result: dict) -> str` — Build summary for a Research node.
-- `build_market_context_summary(context_date: str, indices: list[dict] | None=None, grok_research: dict | None=None) -> str` — Build summary for a MarketContext node.
-- `build_note_summary(symbol: str='', note_type: str='', content: str='', category: str='', trigger: str='', expected_action: str='') -> str` — Build summary for a Note node.
-- `build_watchlist_summary(name: str='', symbols: list[str] | None=None) -> str` — Build summary for a Watchlist node.
-- `build_stress_test_summary(test_date: str, scenario: str='', portfolio_impact: float=0, symbol_count: int=0) -> str` — Build summary for a StressTest node (KIK-428).
-- `build_forecast_summary(forecast_date: str, optimistic: float | None=None, base: float | None=None, pessimistic: float | None=None, symbol_count: int=0) -> str` — Build summary for a Forecast node (KIK-428).
-
-### src.data.context.vector_search
-
-TEI vector search and result merging for hybrid context retrieval (KIK-420).
-
-
-### src.data.embedding_client
-
-TEI (Text Embeddings Inference) REST API client (KIK-420).
-
-- `is_available() -> bool` — Check if TEI service is reachable (result cached for 30s).
-- `get_embedding(text: str) -> list[float] | None` — Get embedding vector from TEI. Returns None on failure.
-- `reset_cache()` — Reset availability cache (for testing).
-
-### src.data.graph_query._common
-
-Shared helpers for graph_query package: driver access, session management.
-
-
-### src.data.graph_query.action_item
-
-ActionItem graph queries (KIK-472).
-
-- `get_action_item_history(symbol: str | None=None, limit: int=10) -> list[dict]` — Get ActionItem nodes for graph-query skill.
-
-### src.data.graph_query.community
-
-Community detection via co-occurrence analysis (KIK-547).
-
-
-### src.data.graph_query.community_detect
-
-Community detection pipeline via co-occurrence analysis (KIK-578 split).
-
-- `detect_communities(similarity_cutoff: float=0.3, top_k: int=10, resolution: float=1.0) -> list[dict]` — Run community detection pipeline.
-- `discover_hidden_themes() -> list[dict]` — Discover hidden themes from community patterns (KIK-550).
-- `label_community(members: list[str], session, fallback_id: int=0) -> dict` — Generate a label for a community with confidence score (KIK-550).
-
-### src.data.graph_query.community_query
-
-Community query functions (KIK-578 split from community.py).
-
-- `get_communities(level: int=0) -> list[dict]` — Retrieve existing Community nodes from Neo4j.
-- `get_stock_community(symbol: str) -> Optional[dict]` — Get the community a stock belongs to.
-- `get_similar_stocks(symbol: str, top_k: int=5, similarity_cutoff: float=0.3) -> list[dict]` — Get stocks most similar to the given symbol.
-- `update_stock_community(symbol: str, similarity_cutoff: float=0.3) -> Optional[dict]` — Assign a stock to the best-matching existing community.
-- `get_community_lessons(symbol: str, limit: int=3) -> list[dict]` — Get lessons from peer stocks in the same community (KIK-569).
-
-### src.data.graph_query.market
-
-MarketContext/Indicator/UpcomingEvent/ThemeTrend graph queries.
-
-- `get_recent_market_context() -> Optional[dict]` — Get the most recent MarketContext node.
-- `get_upcoming_events(limit: int=10, within_days: int=None) -> list[dict]` — Get UpcomingEvent nodes from the most recent MarketContext.
-- `get_theme_trends(limit: int=20, region: str='') -> list[dict]` — Get recent theme trend history.
-- `get_theme_trend_diff() -> dict` — Compare the latest two theme detections to find rising/falling themes.
-
-### src.data.graph_query.nl_query
-
-Natural language → graph query dispatcher (KIK-409 Phase 1).
-
-- `query(user_input: str) -> Optional[dict]` — Match user input to a template and execute the corresponding graph query.
-- `format_result(query_type: str, result, params: dict) -> str` — Format query result as markdown.
-
-### src.data.graph_query.portfolio
-
-Portfolio/Trade/HealthCheck/Forecast graph queries.
-
-- `get_current_holdings() -> list[dict]` — Get stocks currently held in portfolio via HOLDS relationship.
-- `get_holdings_notes(note_types: list[str] | None=None, limit: int=10) -> list[dict]` — Get important notes for portfolio holdings via 1-hop traversal.
-- `get_stress_test_history(symbol: str | None=None, limit: int=5) -> list[dict]` — Get StressTest nodes, optionally filtered by symbol.
-- `get_forecast_history(symbol: str | None=None, limit: int=5) -> list[dict]` — Get Forecast nodes, optionally filtered by symbol.
-- `get_portfolio_holdings_for_linking(limit: int=8) -> list[dict]` — Return portfolio holdings enriched with their latest Report for AI linking.
-- `vector_search(query_embedding: list[float], top_k: int=5, node_labels: list[str] | None=None) -> list[dict]` — Cross-type vector similarity search across Neo4j nodes.
-
-### src.data.graph_query.proactive
-
-Proactive intelligence helpers for graph queries (KIK-435).
-
-- `get_last_health_check_date() -> Optional[str]` — Return ISO date string of the most recent HealthCheck, or None (KIK-435).
-- `get_old_thesis_notes(older_than_days: int=90) -> list[dict]` — Return thesis notes older than N days (KIK-435).
-- `get_concern_notes(limit: int=1) -> list[dict]` — Return recent concern-type notes (KIK-435).
-
-### src.data.graph_query.research
-
-Research/News/Sentiment/Catalyst/AnalystView graph queries.
-
-- `get_research_chain(research_type: str, target: str, limit: int=5) -> list[dict]` — Get the SUPERSEDES chain for a research type+target, newest first.
-- `get_stock_news_history(symbol: str, limit: int=10) -> list[dict]` — Get News nodes linked to a stock via News->MENTIONS->Stock.
-- `get_sentiment_trend(symbol: str, limit: int=5) -> list[dict]` — Get Sentiment nodes linked via Research->HAS_SENTIMENT for a stock.
-- `get_catalysts(symbol: str) -> dict` — Get Catalyst nodes linked via Research->HAS_CATALYST for a stock.
-- `get_sector_catalysts(sector: str, days: int=30) -> dict` — Get Catalyst nodes from recent industry Research matching the sector.
-- `get_industry_research_for_sector(sector: str, days: int=30) -> list` — Get recent industry Research summaries matching the sector.
-- `get_nodes_for_symbol(symbol: str, include_notes: bool=False, limit: int=6) -> list[dict]` — Return recent Report and HealthCheck nodes for a symbol (AI linking).
-- `get_industry_research_for_linking(sector: str, days: int=30, limit: int=3) -> list[dict]` — Return recent industry Research nodes matching a sector (AI linking).
-
-### src.data.graph_query.stock
-
-Stock/Screen/Report related graph queries.
-
-- `get_prior_report(symbol: str) -> Optional[dict]` — Get the most recent Report for a symbol.
-- `get_screening_frequency(symbols: list[str]) -> dict[str, int]` — Count how many times each symbol appeared in past Screen results.
-- `get_trade_context(symbol: str) -> dict` — Get trade history and notes for a symbol.
-- `get_recurring_picks(min_count: int=2) -> list[dict]` — Find stocks that appear in multiple screens but have no BOUGHT trade.
-- `get_report_trend(symbol: str, limit: int=10) -> list[dict]` — Get Report nodes with extended properties for a stock, newest first.
-- `get_recent_sells_batch(cutoff_date: str) -> dict[str, str]` — Get symbols sold on or after cutoff_date (KIK-418).
-- `get_notes_for_symbols_batch(symbols: list[str], note_types: list[str] | None=None) -> dict[str, list[dict]]` — Get notes for multiple symbols in one query (KIK-419).
-- `get_themes_for_symbols_batch(symbols: list[str]) -> dict[str, list[str]]` — Multi-hop query: Stock -[:HAS_THEME]-> Theme for multiple symbols.
-
-### src.data.graph_store._common
-
-Shared utilities for graph_store submodules (KIK-507).
-
-- `get_mode() -> str` — Public accessor for current Neo4j write mode.
-- `is_available() -> bool` — Check if Neo4j is reachable.
-- `close()` — Close the Neo4j driver.
-- `init_schema() -> bool` — Create constraints and indexes. Returns True on success.
-- `create_ai_relationship(from_id: str, to_id: str, rel_type: str, confidence: float, reason: str) -> bool` — MERGE an AI-determined semantic relationship between two nodes (KIK-434).
-- `clear_all() -> bool` — Delete all nodes and relationships. Used for --rebuild.
-
-### src.data.graph_store.linker
-
-AI-driven knowledge graph linking (KIK-434).
-
-- `link_research(research_id: str, research_type: str, target: str, summary: str) -> int` — Link a newly saved Research node to portfolio holdings via LLM (KIK-434).
-- `link_note(note_id: str, symbol: Optional[str], note_type: str, content: str) -> int` — Link a newly saved Note node to related nodes for the same symbol (KIK-434).
-- `link_report(report_id: str, symbol: str, sector: str, score: float, verdict: str) -> int` — Link a newly saved Report node to Notes and same-sector Research (KIK-434).
-
-#### class AIGraphLinker
-LLM-driven semantic relationship engine (KIK-434).
-
-- `is_available() -> bool` — Return True if ANTHROPIC_API_KEY is set.
-- `link_on_save(new_node: dict, candidates: list[dict]) -> list[dict]` — Determine semantic relationships via LLM.
-
-### src.data.graph_store.market
-
-MarketContext node operations (KIK-507).
-
-- `merge_market_context(context_date: str, indices: list[dict], semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create/update a MarketContext node with index snapshots.
-- `merge_market_context_full(context_date: str, indices: list[dict], grok_research: dict | None=None, semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create MarketContext with semantic sub-nodes (KIK-413).
-- `merge_theme_trend(theme: str, date: str, confidence: float=0.0, reason: str='', rank: int=0, region: str='') -> bool` — Save a theme trend detection to Neo4j.
-
-### src.data.graph_store.note
-
-Note and ActionItem node operations (KIK-507).
-
-- `merge_note(note_id: str, note_date: str, note_type: str, content: str, symbol: Optional[str]=None, source: str='', category: str='', semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create a Note node and ABOUT relationship (KIK-491).
-- `merge_action_item(action_id: str, action_date: str, trigger_type: str, title: str, symbol: str | None=None, urgency: str='medium', source_node_id: str | None=None) -> bool` — Create/update ActionItem node + TARGETS->Stock + optional source relationship.
-- `get_open_action_items(symbol: str | None=None) -> list[dict]` — Query open ActionItem nodes for dedup check.
-
-### src.data.graph_store.portfolio
-
-Portfolio, Trade, HealthCheck, Forecast, StressTest node operations (KIK-507).
-
-- `merge_trade(trade_date: str, trade_type: str, symbol: str, shares: int, price: float, currency: str, memo: str='', semantic_summary: str='', embedding: list[float] | None=None, sell_price: float | None=None, realized_pnl: float | None=None, hold_days: int | None=None) -> bool` — Create a Trade node and BOUGHT/SOLD relationship.
-- `merge_health(health_date: str, summary: dict, symbols: list[str], semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create a HealthCheck node and CHECKED relationships.
-- `sync_portfolio(holdings: list[dict]) -> bool` — Sync portfolio CSV holdings to Neo4j HOLDS relationships.
-- `is_held(symbol: str) -> bool` — Check if a symbol is currently held in the portfolio.
-- `get_held_symbols() -> list[str]` — Return symbols currently held in portfolio via HOLDS relationship.
-- `merge_stress_test(test_date: str, scenario: str, portfolio_impact: float, symbols: list[str], var_95: float=0, var_99: float=0, semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create a StressTest node and STRESSED relationships to stocks.
-- `merge_forecast(forecast_date: str, optimistic: float, base: float, pessimistic: float, symbols: list[str], total_value_jpy: float=0, semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create a Forecast node and FORECASTED relationships to stocks.
-- `sync_stock_full(symbol: str, client=None, csv_path: str='') -> dict` — Single entry point for complete Stock + Trade Neo4j sync (KIK-555).
-
-### src.data.graph_store.research
-
-Research node operations (KIK-507).
-
-- `merge_research(research_date: str, research_type: str, target: str, summary: str='', semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create a Research node with context-appropriate relationship (KIK-491).
-- `link_research_supersedes(research_type: str, target: str) -> bool` — Link Research nodes of same type+target in date order with SUPERSEDES.
-- `merge_research_full(research_date: str, research_type: str, target: str, summary: str='', grok_research: dict | None=None, x_sentiment: dict | None=None, news: list | None=None, semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create Research node with semantic sub-nodes (KIK-413).
-
-### src.data.graph_store.stock
-
-Stock, Screen, Report node operations (KIK-507).
-
-- `merge_stock(symbol: str, name: str='', sector: str='', country: str='') -> bool` — Create or update a Stock node.
-- `merge_screen(screen_date: str, preset: str, region: str, count: int, symbols: list[str], semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create a Screen node and SURFACED relationships to stocks.
-- `merge_report(report_date: str, symbol: str, score: float, verdict: str, semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create a Report node and ANALYZED relationship.
-- `merge_report_full(report_date: str, symbol: str, score: float, verdict: str, price: float=0, per: float=0, pbr: float=0, dividend_yield: float=0, roe: float=0, market_cap: float=0, semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Extend an existing Report node with full valuation properties (KIK-413).
-- `tag_theme(symbol: str, theme: str) -> bool` — Tag a stock with a theme.
-- `merge_watchlist(name: str, symbols: list[str], semantic_summary: str='', embedding: list[float] | None=None) -> bool` — Create a Watchlist node and BOOKMARKED relationships to stocks.
-- `get_stock_history(symbol: str) -> dict` — Get all graph relationships for a stock (KIK-573: single query).
-
-### src.data.grok_client._common
-
-Shared API calling helpers, constants, and utilities for grok_client package.
-
-- `get_error_status() -> dict` — Return the current Grok API error state (KIK-431).
-- `reset_error_state() -> None` — Reset the error state to 'ok' (KIK-431).
-- `is_available() -> bool` — Check if Grok API is available (XAI_API_KEY is set).
-
-### src.data.grok_client.business
-
-Business model analysis Grok API functions: search_business, synthesize_text.
-
-- `synthesize_text(prompt: str, timeout: int=20) -> str` — Pure text synthesis via Grok API (no search tools). KIK-452.
-- `search_business(symbol: str, company_name: str='', timeout: int=60, context: str='') -> dict` — Research a company's business model via X and web search.
-
-### src.data.grok_client.industry
-
-Industry-related Grok API functions: search_industry.
-
-- `search_industry(industry_or_theme: str, timeout: int=30, context: str='') -> dict` — Research an industry or theme via X and web search.
-
-### src.data.grok_client.market
-
-Market-related Grok API functions: search_market, search_trending_stocks, get_trending_themes.
-
-- `search_market(market_or_index: str, timeout: int=30, context: str='') -> dict` — Research a market or index via X and web search.
-- `search_trending_stocks(region: str='japan', theme: Optional[str]=None, timeout: int=60) -> dict` — Search X for currently trending stocks in a specific market region.
-- `get_trending_themes(region: str='global', timeout: int=30) -> dict` — Discover trending investment themes via Grok X/Web search (KIK-440).
-
-### src.data.grok_client.stock
-
-Stock-related Grok API functions: search_stock_deep, search_x_sentiment.
-
-- `search_x_sentiment(symbol: str, company_name: str='', timeout: int=30, context: str='') -> dict` — Search X for stock sentiment using Grok API.
-- `search_stock_deep(symbol: str, company_name: str='', timeout: int=30, context: str='') -> dict` — Deep research on a stock via X and web search.
 
 ### src.data.history._helpers
 
@@ -1100,9 +757,6 @@ Save trade records to history (KIK-578 split from save.py).
 Lesson community classification and query (KIK-571).
 
 - `classify_lesson(content: str='', trigger: str='') -> str` — Classify a lesson into a thematic community.
-- `merge_lesson_community(note_id: str, community_name: str) -> bool` — Create LessonCommunity node and CATEGORIZED_AS relationship.
-- `get_lessons_by_theme(theme: str, limit: int=5) -> list[dict]` — Get lessons belonging to a specific LessonCommunity.
-- `get_all_lesson_communities() -> list[dict]` — Get all LessonCommunity nodes with their lesson counts.
 - `infer_theme_from_input(user_input: str) -> Optional[str]` — Infer the most relevant LessonCommunity from user input.
 
 ### src.data.lesson_conflict
@@ -1113,15 +767,14 @@ Unified lesson conflict detection engine (KIK-570).
 - `keyword_similarity(text_a: str, text_b: str) -> float` — Compute Jaccard similarity using CJK-aware tokenization.
 - `extract_trigger(lesson: dict) -> str` — Extract trigger from lesson, falling back to content parsing.
 - `extract_action(lesson: dict) -> str` — Extract expected_action from lesson, falling back to content parsing.
-- `embedding_similarity(text_a: str, text_b: str) -> Optional[float]` — Compute cosine similarity via TEI embeddings. Returns None if unavailable.
 - `find_conflicts(new_lesson: dict, existing_lessons: list[dict], similarity_threshold: float=0.5, max_results: int=5) -> list[dict]` — Detect conflicts between a new lesson and existing lessons.
 - `find_conflict_pairs(lessons: list[dict]) -> dict[str, str]` — Find lesson IDs with potential contradictions.
 
 ### src.data.note_manager
 
-Note manager -- dual-write to JSON files and Neo4j (KIK-397, KIK-429).
+Note manager -- JSON file persistence.
 
-- `save_note(symbol: Optional[str]=None, note_type: str='observation', content: str='', source: str='', category: Optional[str]=None, base_dir: str=_NOTES_DIR, trigger: Optional[str]=None, expected_action: Optional[str]=None, stop_loss: Optional[str]=None, take_profit: Optional[str]=None) -> dict` — Save a note to JSON file and Neo4j.
+- `save_note(symbol: Optional[str]=None, note_type: str='observation', content: str='', source: str='', category: Optional[str]=None, base_dir: str=_NOTES_DIR, trigger: Optional[str]=None, expected_action: Optional[str]=None, stop_loss: Optional[str]=None, take_profit: Optional[str]=None) -> dict` — Save a note to a JSON file.
 - `load_notes(symbol: Optional[str]=None, note_type: Optional[str]=None, category: Optional[str]=None, base_dir: str=_NOTES_DIR) -> list[dict]` — Load notes from JSON files.
 - `check_lesson_conflicts(new_lesson: dict, base_dir: str=_NOTES_DIR, similarity_threshold: float=0.5) -> list[dict]` — Check if a new lesson conflicts with existing lessons (KIK-564/570).
 - `get_exit_rules(symbol: Optional[str]=None, base_dir: str=_NOTES_DIR) -> list[dict]` — Load exit-rule notes, optionally filtered by symbol (KIK-566).
@@ -1245,7 +898,6 @@ Output formatters for screening results (KIK-575: unified renderer).
 - `format_trending_markdown(results: list[dict], market_context: str='') -> str` — Format trending stock screening results.
 - `format_contrarian_markdown(results: list[dict]) -> str` — Format contrarian screening results (3-axis scoring).
 - `format_momentum_markdown(results: list[dict]) -> str` — Format momentum/surge screening results.
-- `format_auto_theme_header(themes: list[dict], skipped: list[dict] | None=None) -> str` — Format Grok trending themes header (KIK-440).
 
 ### src.output.health_formatter
 
@@ -1267,26 +919,11 @@ Rebalance proposal output formatter (KIK-447, split from portfolio_formatter.py)
 
 - `format_rebalance_report(proposal: dict) -> str` — Format a rebalance proposal as markdown.
 
-### src.output.research_formatter
-
-Output formatters for deep research results (KIK-367).
-
-- `format_stock_research(data: dict) -> str` — Format stock research as a Markdown report.
-- `format_industry_research(data: dict) -> str` — Format industry research as a Markdown report.
-- `format_market_research(data: dict) -> str` — Format market overview research as a Markdown report.
-- `format_business_research(data: dict) -> str` — Format business model research as a Markdown report.
-
 ### src.output.review_formatter
 
 Performance review formatter (KIK-441).
 
 - `format_performance_review(data: dict, year: Optional[int]=None, symbol: Optional[str]=None) -> str` — Format trade performance review as Markdown.
-
-### src.output.screening_summary_formatter
-
-Formatter for GraphRAG screening context output (KIK-452).
-
-- `format_screening_summary(context: dict) -> str` — Format GraphRAG context as markdown for screening output (KIK-452, KIK-532).
 
 ### src.output.simulate_formatter
 

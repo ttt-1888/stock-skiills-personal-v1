@@ -77,14 +77,6 @@ class TestSaveNote:
         note = save_note("7203.T", "observation", "Note", source="health-check", base_dir=str(tmp_path))
         assert note["source"] == "health-check"
 
-    def test_save_note_neo4j_failure_still_saves_json(self, tmp_path):
-        """Neo4j failure should not prevent JSON write."""
-        with patch("src.data.graph_store.merge_note", side_effect=Exception("Neo4j down")):
-            note = save_note("7203.T", "thesis", "content", base_dir=str(tmp_path))
-
-        assert note["content"] == "content"
-        files = list(tmp_path.glob("*.json"))
-        assert len(files) == 1
 
     def test_save_note_creates_directory(self, tmp_path):
         nested = tmp_path / "sub" / "notes"
@@ -399,3 +391,26 @@ class TestDeleteNote:
 
     def test_delete_note_nonexistent_dir(self, tmp_path):
         assert delete_note("any_id", base_dir=str(tmp_path / "nonexistent")) is False
+
+
+def test_save_note_preserves_corrupt_existing_file(tmp_path):
+    from datetime import date
+
+    path = tmp_path / f"{date.today().isoformat()}_AAPL_thesis.json"
+    path.write_text("invalid json", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError):
+        save_note("AAPL", "thesis", "new note", base_dir=str(tmp_path))
+    assert path.read_text(encoding="utf-8") == "invalid json"
+
+
+def test_lesson_save_is_local_only(tmp_path):
+    with patch("requests.sessions.Session.request") as request:
+        save_note("AAPL", "lesson", "lesson", base_dir=str(tmp_path))
+    request.assert_not_called()
+
+
+def test_delete_note_propagates_write_error(tmp_path):
+    note = save_note("AAPL", "thesis", "note", base_dir=str(tmp_path))
+    with patch.object(Path, "unlink", side_effect=OSError("delete failed")):
+        with pytest.raises(OSError, match="delete failed"):
+            delete_note(note["id"], base_dir=str(tmp_path))

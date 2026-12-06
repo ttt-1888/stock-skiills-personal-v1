@@ -107,11 +107,8 @@ class TestLoadPortfolio:
         assert result[1]["weight"] == 0.4
 
 
-def test_local_only_skips_context_suggestions_and_raw_data(monkeypatch, capsys, tmp_path):
+def test_local_only_skips_raw_data_and_saves_locally(monkeypatch, capsys, tmp_path):
     import run_stress_test as stress_test
-
-    def unexpected_call(*args, **kwargs):
-        pytest.fail("AI context and suggestions must be skipped in local-only mode")
 
     concentration = {
         "sector_hhi": 1.0,
@@ -126,8 +123,6 @@ def test_local_only_skips_context_suggestions_and_raw_data(monkeypatch, capsys, 
         "currency_breakdown": {},
     }
     saved = {}
-    monkeypatch.setattr(stress_test, "print_context", unexpected_call)
-    monkeypatch.setattr(stress_test, "print_suggestions", unexpected_call)
     monkeypatch.setattr(
         stress_test,
         "load_portfolio",

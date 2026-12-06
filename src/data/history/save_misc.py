@@ -7,7 +7,6 @@ from src.data.history._helpers import (
     _safe_filename,
     _history_dir,
     _sanitize,
-    _dual_write_graph,
 )
 
 
@@ -25,8 +24,7 @@ def save_stress_test(
 ) -> str:
     """Save stress test results to JSON (KIK-428).
 
-    Set ``sync_external=False`` to persist only the local JSON file without
-    embedding or Neo4j synchronization.
+    ``sync_external`` is retained for compatibility; False preserves same-day files.
 
     Returns the absolute path of the saved file.
     """
@@ -58,29 +56,6 @@ def save_stress_test(
     with open(path, "w", encoding="utf-8") as f:
         json.dump(_sanitize(payload), f, ensure_ascii=False, indent=2)
 
-    if not sync_external:
-        return str(path.resolve())
-
-    # Neo4j dual-write (KIK-428) -- graceful degradation
-    var = var_result or {}
-
-    def _graph_write(sem_summary, emb):
-        from src.data.graph_store import merge_stress_test, merge_stock
-        for sym in symbols:
-            merge_stock(symbol=sym)
-        merge_stress_test(
-            test_date=today, scenario=scenario,
-            portfolio_impact=portfolio_impact, symbols=symbols,
-            var_95=var.get("var_95_daily", 0), var_99=var.get("var_99_daily", 0),
-            semantic_summary=sem_summary, embedding=emb,
-        )
-
-    _dual_write_graph(
-        _graph_write, "stress_test",
-        dict(date=today, scenario=scenario,
-             portfolio_impact=portfolio_impact, symbol_count=len(symbols)),
-    )
-
     return str(path.resolve())
 
 
@@ -107,7 +82,6 @@ def save_forecast(
     filename = f"{today}_forecast.json"
 
     # Extract portfolio-level 3-scenario returns from positions
-    symbols = [p.get("symbol", "") for p in positions if p.get("symbol")]
     opt_returns = [p.get("optimistic", 0) for p in positions if p.get("symbol")]
     base_returns = [p.get("base", 0) for p in positions if p.get("symbol")]
     pess_returns = [p.get("pessimistic", 0) for p in positions if p.get("symbol")]
@@ -133,23 +107,5 @@ def save_forecast(
     path = d / filename
     with open(path, "w", encoding="utf-8") as f:
         json.dump(_sanitize(payload), f, ensure_ascii=False, indent=2)
-
-    # Neo4j dual-write (KIK-428) -- graceful degradation
-    def _graph_write(sem_summary, emb):
-        from src.data.graph_store import merge_forecast, merge_stock
-        for sym in symbols:
-            merge_stock(symbol=sym)
-        merge_forecast(
-            forecast_date=today, optimistic=avg_opt, base=avg_base,
-            pessimistic=avg_pess, symbols=symbols,
-            total_value_jpy=total_value_jpy,
-            semantic_summary=sem_summary, embedding=emb,
-        )
-
-    _dual_write_graph(
-        _graph_write, "forecast",
-        dict(date=today, optimistic=avg_opt, base=avg_base,
-             pessimistic=avg_pess, symbol_count=len(symbols)),
-    )
 
     return str(path.resolve())

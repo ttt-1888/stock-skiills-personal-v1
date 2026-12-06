@@ -151,8 +151,7 @@ class TestNoteSaveValidation:
             source="manual",
             category=None,
         )
-        with patch("manage_note.save_note", return_value=mock_note), \
-             patch("manage_note.print_suggestions"):
+        with patch("manage_note.save_note", return_value=mock_note):
             cmd_save(args)
         output = capsys.readouterr().out
         assert "メモを保存しました" in output

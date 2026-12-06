@@ -18,7 +18,7 @@ from typing import Optional
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 
-from scripts.common import try_import, HAS_HISTORY_STORE, print_context, print_suggestions
+from scripts.common import try_import, HAS_HISTORY_STORE
 from src.data import yahoo_client
 from src.core.portfolio.concentration import analyze_concentration, compute_hhi
 from src.core.ticker_utils import infer_country as _infer_country
@@ -236,7 +236,7 @@ def main():
     parser.add_argument(
         "--local-only",
         action="store_true",
-        help="コンテキスト・提案を使わず、履歴をローカル保存する",
+        help="互換オプション（履歴は常にローカル保存）",
     )
     parser.add_argument(
         "--history-dir",
@@ -245,9 +245,6 @@ def main():
     )
 
     args = parser.parse_args()
-
-    if not args.local_only:
-        print_context(f"stress-test {args.portfolio}")
 
     # ------------------------------------------------------------------
     # Parse symbols
@@ -589,16 +586,12 @@ def main():
                 concentration=conc,
                 recommendations=recommendations,
                 base_dir=args.history_dir,
-                sync_external=not args.local_only,
+                sync_external=False,
             )
         except Exception as exc:
             if args.local_only:
                 raise
             print(f"[stress-test] Warning: history save failed: {exc}", file=sys.stderr)
-
-    if not args.local_only:
-        print_suggestions(context_summary=f"ストレステスト完了: {args.portfolio}")
-
 
 if __name__ == "__main__":
     main()

@@ -7,7 +7,6 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 
-from scripts.common import print_suggestions
 from src.data.note_manager import save_note, load_notes, delete_note
 
 
@@ -63,10 +62,6 @@ def cmd_save(args):
     detected = note.get("detected_symbols", [])
     if detected:
         print(f"  検出銘柄: {', '.join(detected)}")
-    print_suggestions(
-        symbol=args.symbol or "",
-        context_summary=f"メモ保存: {args.type} {label}",
-    )
 
 
 def cmd_list(args):

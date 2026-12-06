@@ -294,23 +294,3 @@ def format_momentum_markdown(results: list[dict]) -> str:
     ], empty_msg="モメンタム条件に合致する銘柄が見つかりませんでした。", legends=[
         "**レベル**: \U0001f7e2加速(+10~15%)=エントリー好機 / \U0001f7e1急騰(+15~30%)=勢い継続 / \U0001f534過熱(+30%超)=\u26a0\ufe0f利確注意",
     ])
-
-
-# ---------------------------------------------------------------------------
-# Auto-theme header (not a table formatter)
-# ---------------------------------------------------------------------------
-
-def format_auto_theme_header(themes: list[dict], skipped: list[dict] | None = None) -> str:
-    """Format Grok trending themes header (KIK-440)."""
-    from datetime import date
-    lines = [f"\U0001f525 Grok が検出したトレンドテーマ（{date.today().isoformat()}）\n"]
-    for i, t in enumerate(themes, 1):
-        conf_pct = int(t.get("confidence", 0) * 100)
-        lines.append(f"{i}. **{t['theme']}** (信頼度: {conf_pct}%)")
-        if t.get("reason"):
-            lines.append(f"   {t['reason']}")
-        lines.append("")
-    if skipped:
-        lines.append(f"\u203b 未対応テーマ（スキップ）: {', '.join(t['theme'] for t in skipped)}\n")
-    lines.append("---\n")
-    return "\n".join(lines)

@@ -42,17 +42,13 @@ def test_confirmed_buy_saves_locally_without_external_sync(tmp_path):
         confirm=True,
     )
 
-    with patch(
-        "src.data.history.save_trade._dual_write_graph",
-        side_effect=AssertionError("external sync must not run"),
-    ) as graph_write:
+    with patch("socket.socket.connect", side_effect=AssertionError("network access is forbidden")):
         local_portfolio._buy(args)
 
     assert load_portfolio(str(csv_path))[0]["shares"] == 10
     trade_files = list((history_dir / "trade").glob("*.json"))
     assert len(trade_files) == 1
     assert json.loads(trade_files[0].read_text(encoding="utf-8"))["memo"] == "test memo"
-    graph_write.assert_not_called()
 
 
 def test_confirmed_sell_saves_locally_without_external_sync(tmp_path):
@@ -79,10 +75,7 @@ def test_confirmed_sell_saves_locally_without_external_sync(tmp_path):
         confirm=True,
     )
 
-    with patch(
-        "src.data.history.save_trade._dual_write_graph",
-        side_effect=AssertionError("external sync must not run"),
-    ) as graph_write:
+    with patch("socket.socket.connect", side_effect=AssertionError("network access is forbidden")):
         local_portfolio._sell(args)
 
     assert load_portfolio(str(csv_path))[0]["shares"] == 5
@@ -90,7 +83,6 @@ def test_confirmed_sell_saves_locally_without_external_sync(tmp_path):
     assert len(trade_files) == 1
     trade = json.loads(trade_files[0].read_text(encoding="utf-8"))
     assert trade["realized_pnl"] == 90.0
-    graph_write.assert_not_called()
 
 
 def test_stress_test_forwards_local_only_and_history_dir(tmp_path):

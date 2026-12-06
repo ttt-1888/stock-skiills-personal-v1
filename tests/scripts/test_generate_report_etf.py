@@ -55,9 +55,8 @@ class TestPrintETFReport:
         """ETF report should show [ETF] in header."""
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
-        with patch("scripts.common.print_context", return_value=None), \
-             patch("scripts.common.print_suggestions"):
-            from generate_report import _print_etf_report
+        from generate_report import _print_etf_report
+        with patch("generate_report.HAS_HISTORY", False):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -68,9 +67,8 @@ class TestPrintETFReport:
         """ETF report should have fund overview section."""
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
-        with patch("scripts.common.print_context", return_value=None), \
-             patch("scripts.common.print_suggestions"):
-            from generate_report import _print_etf_report
+        from generate_report import _print_etf_report
+        with patch("generate_report.HAS_HISTORY", False):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -82,9 +80,8 @@ class TestPrintETFReport:
         """ETF report should show expense ratio evaluation."""
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
-        with patch("scripts.common.print_context", return_value=None), \
-             patch("scripts.common.print_suggestions"):
-            from generate_report import _print_etf_report
+        from generate_report import _print_etf_report
+        with patch("generate_report.HAS_HISTORY", False):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -95,9 +92,8 @@ class TestPrintETFReport:
         """ETF report should have performance section."""
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
-        with patch("scripts.common.print_context", return_value=None), \
-             patch("scripts.common.print_suggestions"):
-            from generate_report import _print_etf_report
+        from generate_report import _print_etf_report
+        with patch("generate_report.HAS_HISTORY", False):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -108,9 +104,8 @@ class TestPrintETFReport:
         """ETF report should show AUM evaluation."""
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
-        with patch("scripts.common.print_context", return_value=None), \
-             patch("scripts.common.print_suggestions"):
-            from generate_report import _print_etf_report
+        from generate_report import _print_etf_report
+        with patch("generate_report.HAS_HISTORY", False):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -123,9 +118,8 @@ class TestPrintETFReport:
         data = _load_etf_detail()
         data["expense_ratio"] = 0.015
 
-        with patch("scripts.common.print_context", return_value=None), \
-             patch("scripts.common.print_suggestions"):
-            from generate_report import _print_etf_report
+        from generate_report import _print_etf_report
+        with patch("generate_report.HAS_HISTORY", False):
             _print_etf_report("ARKK", data)
 
         output = capsys.readouterr().out
@@ -137,9 +131,8 @@ class TestPrintETFReport:
         data = _load_etf_detail()
         data["total_assets_fund"] = 50_000_000  # $50M
 
-        with patch("scripts.common.print_context", return_value=None), \
-             patch("scripts.common.print_suggestions"):
-            from generate_report import _print_etf_report
+        from generate_report import _print_etf_report
+        with patch("generate_report.HAS_HISTORY", False):
             _print_etf_report("TINY", data)
 
         output = capsys.readouterr().out
@@ -149,9 +142,8 @@ class TestPrintETFReport:
         """ETF report should NOT have PER/PBR valuation section."""
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
-        with patch("scripts.common.print_context", return_value=None), \
-             patch("scripts.common.print_suggestions"):
-            from generate_report import _print_etf_report
+        from generate_report import _print_etf_report
+        with patch("generate_report.HAS_HISTORY", False):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out
@@ -162,9 +154,8 @@ class TestPrintETFReport:
         """ETF report should NOT show ROE."""
         sys.path.insert(0, str(PROJECT_ROOT / ".claude" / "skills" / "stock-report" / "scripts"))
 
-        with patch("scripts.common.print_context", return_value=None), \
-             patch("scripts.common.print_suggestions"):
-            from generate_report import _print_etf_report
+        from generate_report import _print_etf_report
+        with patch("generate_report.HAS_HISTORY", False):
             _print_etf_report("VGK", etf_data)
 
         output = capsys.readouterr().out

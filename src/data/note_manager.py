@@ -1,8 +1,8 @@
-"""Note manager -- dual-write to JSON files and Neo4j (KIK-397, KIK-429).
+"""Note manager -- JSON file persistence.
 
 Notes are investment memos (thesis, observation, concern, review, target)
 attached to specific stocks or to categories (portfolio, market, general).
-The JSON file is the master; Neo4j is a view.
+Notes are persisted locally as JSON.
 """
 
 import json
@@ -35,7 +35,7 @@ def save_note(
     stop_loss: Optional[str] = None,
     take_profit: Optional[str] = None,
 ) -> dict:
-    """Save a note to JSON file and Neo4j.
+    """Save a note to a JSON file.
 
     Parameters
     ----------
@@ -119,19 +119,13 @@ def save_note(
     # KIK-564: Lesson conflict detection (before save)
     lesson_conflicts: list[dict] = []
     if note_type == "lesson":
-        try:
-            lesson_conflicts = check_lesson_conflicts(note, base_dir=base_dir)
-        except Exception:
-            pass  # graceful degradation
+        lesson_conflicts = check_lesson_conflicts(note, base_dir=base_dir)
 
     # KIK-473: journal type auto-detects symbols from content
     detected_symbols: list[str] = []
     if note_type == "journal" and not symbol and content:
-        try:
-            from src.core.ticker_utils import extract_all_symbols
-            detected_symbols = extract_all_symbols(content)[:3]
-        except Exception:
-            pass
+        from src.core.ticker_utils import extract_all_symbols
+        detected_symbols = extract_all_symbols(content)[:3]
         if detected_symbols:
             note["detected_symbols"] = detected_symbols
 
@@ -142,74 +136,18 @@ def save_note(
     # Append to existing file if same date/symbol-or-category/type, else create new
     existing = []
     if path.exists():
-        try:
-            with open(path, encoding="utf-8") as f:
-                data = json.load(f)
-            existing = data if isinstance(data, list) else [data]
-        except (json.JSONDecodeError, OSError):
-            existing = []
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        existing = data if isinstance(data, list) else [data]
 
     existing.append(note)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(existing, f, ensure_ascii=False, indent=2)
 
-    # 2. Write to Neo4j (view) -- graceful degradation
-    try:
-        from src.data.graph_store import merge_note
-        from src.data.history import _build_embedding
-        sem_summary, emb = _build_embedding(
-            "note", symbol=symbol or "", note_type=note_type, content=content,
-            trigger=note.get("trigger", ""),
-            expected_action=note.get("expected_action", ""),
-        )
-        merge_note(
-            note_id=note_id,
-            note_date=today,
-            note_type=note_type,
-            content=content,
-            symbol=symbol or None,
-            source=source,
-            category=resolved_category,
-            semantic_summary=sem_summary,
-            embedding=emb,
-        )
-        # KIK-473: Create ABOUT relationships for detected symbols in journal notes
-        if detected_symbols:
-            from src.data.graph_store import _get_mode, _get_driver
-            if _get_mode() != "off":
-                driver = _get_driver()
-                if driver is not None:
-                    with driver.session() as session:
-                        for ds in detected_symbols:
-                            session.run(
-                                "MATCH (n:Note {id: $note_id}) "
-                                "MERGE (s:Stock {symbol: $symbol}) "
-                                "MERGE (n)-[:ABOUT]->(s)",
-                                note_id=note_id, symbol=ds,
-                            )
-    except Exception:
-        pass  # Neo4j unavailable, JSON is the master
-
-    # KIK-434: AI graph linking (graceful degradation)
-    try:
-        from src.data.graph_store.linker import link_note
-        if detected_symbols:
-            for ds in detected_symbols:
-                link_note(note_id, ds, note_type, content)
-        else:
-            link_note(note_id, symbol, note_type, content)
-    except Exception:
-        pass
-
     # KIK-571: Lesson community classification
     if note_type == "lesson":
-        try:
-            from src.data.lesson_community import classify_lesson, merge_lesson_community
-            community = classify_lesson(content, trigger or "")
-            merge_lesson_community(note_id, community)
-            note["_lesson_community"] = community
-        except Exception:
-            pass  # graceful degradation
+        from src.data.lesson_community import classify_lesson
+        note["_lesson_community"] = classify_lesson(content, trigger or "")
 
     # KIK-564: Attach conflicts to return value
     if lesson_conflicts:
@@ -253,7 +191,7 @@ def load_notes(
                 data = json.load(f)
             notes = data if isinstance(data, list) else [data]
             all_notes.extend(notes)
-        except (json.JSONDecodeError, OSError):
+        except json.JSONDecodeError:
             continue
 
     # Filter
@@ -305,15 +243,6 @@ def _keyword_similarity(text_a: str, text_b: str) -> float:
         if not words_a or not words_b:
             return 0.0
         return len(words_a & words_b) / len(words_a | words_b)
-
-
-def _embedding_similarity(text_a: str, text_b: str) -> Optional[float]:
-    """Cosine similarity via TEI (KIK-570 delegates to lesson_conflict)."""
-    try:
-        from src.data.lesson_conflict import embedding_similarity
-        return embedding_similarity(text_a, text_b)
-    except ImportError:
-        return None
 
 
 def get_exit_rules(
@@ -411,20 +340,7 @@ def delete_note(
                     fp.unlink()
                 found = True
                 break
-        except (json.JSONDecodeError, OSError):
+        except json.JSONDecodeError:
             continue
-
-    # Delete from Neo4j (view) -- graceful degradation
-    try:
-        from src.data.graph_store import _get_mode, _get_driver
-        if _get_mode() != "off":
-            driver = _get_driver()
-            if driver is not None:
-                driver.execute_query(
-                    "MATCH (n:Note {id: $nid}) DETACH DELETE n",
-                    nid=note_id, database_="neo4j",
-                )
-    except Exception:
-        pass
 
     return found
