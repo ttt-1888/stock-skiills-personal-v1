@@ -120,16 +120,6 @@ uv run python scripts/research_cli.py watch list
 uv run python scripts/research_cli.py backup --output <バックアップZIP>
 ```
 
-### `/watchlist` — ウォッチリスト管理
-
-銘柄の追加・削除・一覧表示。
-
-```bash
-/watchlist list
-/watchlist add my-list 7203.T AAPL
-/watchlist list --name my-list
-```
-
 ### `/stress-test` — ストレステスト（公開情報・テストデータのみ）
 
 公開銘柄やテストデータのショック感応度・シナリオ分析・相関分析・VaR・推奨アクション。8つの事前定義シナリオ（トリプル安、テック暴落、円高ドル安等）。

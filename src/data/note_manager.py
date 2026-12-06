@@ -231,21 +231,6 @@ def check_lesson_conflicts(
         return []
 
 
-# Backward-compatible aliases (used by auto_context and tests)
-def _keyword_similarity(text_a: str, text_b: str) -> float:
-    """CJK-aware keyword similarity (KIK-570 delegates to lesson_conflict)."""
-    try:
-        from src.data.lesson_conflict import keyword_similarity
-        return keyword_similarity(text_a, text_b)
-    except ImportError:
-        # Fallback: space-split only
-        words_a = set(text_a.lower().split())
-        words_b = set(text_b.lower().split())
-        if not words_a or not words_b:
-            return 0.0
-        return len(words_a & words_b) / len(words_a | words_b)
-
-
 def get_exit_rules(
     symbol: Optional[str] = None,
     base_dir: str = _NOTES_DIR,

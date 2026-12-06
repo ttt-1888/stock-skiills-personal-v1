@@ -255,7 +255,6 @@ def estimate_stock_return(
             "forward_per": float|None,
             "dividend_yield": float|None,
             "news": list,
-            "x_sentiment": None,
         }
     """
     if _use_historical_method(stock_detail):
@@ -284,7 +283,6 @@ def estimate_stock_return(
         "is_etf": _is_etf_base(stock_detail),  # KIK-469 P2
         **estimate,
         "news": news or [],
-        "x_sentiment": None,
         "value_trap_warning": value_trap_warning,
     }
 
@@ -359,7 +357,6 @@ def estimate_portfolio_return(csv_path: str, yahoo_client_module) -> dict:
                 "forward_per": None,
                 "dividend_yield": 0.0,
                 "news": [],
-                "x_sentiment": None,
                 "shares": pos["shares"],
                 "cost_price": pos["cost_price"],
                 "cost_currency": pos.get("cost_currency", cash_currency),
@@ -387,7 +384,6 @@ def estimate_portfolio_return(csv_path: str, yahoo_client_module) -> dict:
                 "forward_per": None,
                 "dividend_yield": None,
                 "news": [],
-                "x_sentiment": None,
                 "shares": pos["shares"],
                 "cost_price": pos["cost_price"],
                 "cost_currency": pos.get("cost_currency", "JPY"),

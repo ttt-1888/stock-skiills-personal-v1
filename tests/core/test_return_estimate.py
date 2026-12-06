@@ -359,7 +359,6 @@ class TestEstimateStockReturn:
         news = [{"title": "Good news", "publisher": "Reuters"}]
         result = estimate_stock_return("TEST", detail, news=news)
         assert len(result["news"]) == 1
-        assert result["x_sentiment"] is None
 
 
 # ---------------------------------------------------------------------------
@@ -506,7 +505,6 @@ class TestEstimatePortfolioReturn:
 
         position = result["positions"][0]
         assert integration_imports == []
-        assert position["x_sentiment"] is None
         assert "catalyst_adjustment" not in position
         assert position["optimistic"] == pytest.approx(0.41)
         assert position["base"] == pytest.approx(0.26)

@@ -45,11 +45,6 @@ class TestFormatReturnEstimate:
                         {"title": "Apple AI Growth", "publisher": "Reuters"},
                         {"title": "iPhone Sales Up", "publisher": "Bloomberg"},
                     ],
-                    "x_sentiment": {
-                        "positive": ["Strong product lineup"],
-                        "negative": ["China risk"],
-                        "sentiment_score": 0.5,
-                    },
                 },
             ],
             "portfolio": {
@@ -79,11 +74,6 @@ class TestFormatReturnEstimate:
         assert "ニュース" in result
         assert "2件" in result
 
-        # X Sentiment
-        assert "センチメント" in result
-        assert "Strong product lineup" in result
-        assert "China risk" in result
-
         # 3-scenario line
         assert "悲観" in result
         assert "楽観" in result
@@ -110,7 +100,6 @@ class TestFormatReturnEstimate:
                     "data_months": 5,
                     "dividend_yield": 0.0,
                     "news": [],
-                    "x_sentiment": None,
                 },
             ],
             "portfolio": {
@@ -145,7 +134,6 @@ class TestFormatReturnEstimate:
                     "forward_per": 15.0,
                     "dividend_yield": 0.01,
                     "news": [],
-                    "x_sentiment": None,
                 },
             ],
             "portfolio": {
@@ -158,36 +146,6 @@ class TestFormatReturnEstimate:
         result = format_return_estimate(estimate)
         assert "参考値" in result
 
-    def test_no_x_sentiment(self):
-        """When x_sentiment is None, section is omitted."""
-        estimate = {
-            "positions": [
-                {
-                    "symbol": "AAPL",
-                    "name": "Apple",
-                    "price": 200.0,
-                    "currency": "USD",
-                    "optimistic": 0.20,
-                    "base": 0.10,
-                    "pessimistic": -0.05,
-                    "method": "analyst",
-                    "analyst_count": 40,
-                    "target_high": 240.0,
-                    "target_mean": 220.0,
-                    "target_low": 190.0,
-                    "recommendation_mean": 2.0,
-                    "forward_per": 28.0,
-                    "dividend_yield": 0.005,
-                    "news": [],
-                    "x_sentiment": None,
-                },
-            ],
-            "portfolio": {"optimistic": 0.20, "base": 0.10, "pessimistic": -0.05},
-            "total_value_jpy": 3000000,
-        }
-        result = format_return_estimate(estimate)
-        assert "センチメント" not in result
-
     def test_no_data_stock_display(self):
         """Stocks with method='no_data' show 'データ取得失敗'."""
         estimate = {
@@ -197,7 +155,7 @@ class TestFormatReturnEstimate:
                 "symbol": "FAIL.T", "name": "", "price": None,
                 "optimistic": None, "base": None, "pessimistic": None,
                 "method": "no_data", "analyst_count": None,
-                "news": [], "x_sentiment": None,
+                "news": [],
             }],
             "portfolio": {"optimistic": 0.1, "base": 0.05, "pessimistic": -0.02},
         }
@@ -226,7 +184,6 @@ class TestFormatReturnEstimate:
                     "forward_per": 12.0,
                     "dividend_yield": 0.02,
                     "news": [],
-                    "x_sentiment": None,
                 },
             ],
             "portfolio": {"optimistic": 0.10, "base": 0.05, "pessimistic": -0.03},
@@ -245,7 +202,7 @@ class TestFormatReturnEstimate:
                     "currency": "JPY", "optimistic": 0.20, "base": 0.10,
                     "pessimistic": -0.03, "method": "analyst",
                     "analyst_count": 15, "target_mean": 1100.0,
-                    "forward_per": 12.0, "news": [], "x_sentiment": None,
+                    "forward_per": 12.0, "news": [],
                     "value_trap_warning": None,
                 },
                 {
@@ -253,7 +210,7 @@ class TestFormatReturnEstimate:
                     "currency": "JPY", "optimistic": 0.05, "base": 0.02,
                     "pessimistic": -0.10, "method": "analyst",
                     "analyst_count": 5, "target_mean": 510.0,
-                    "forward_per": 7.0, "news": [], "x_sentiment": None,
+                    "forward_per": 7.0, "news": [],
                     "value_trap_warning": "PER低下+減益トレンド",
                 },
             ],
@@ -278,7 +235,7 @@ class TestFormatReturnEstimate:
                 "base": base, "pessimistic": base - 0.10,
                 "method": "analyst", "analyst_count": 10,
                 "target_mean": 100.0 * (1 + base), "forward_per": 15.0,
-                "news": [], "x_sentiment": None,
+                "news": [],
             })
         estimate = {
             "positions": positions,
@@ -299,7 +256,7 @@ class TestFormatReturnEstimate:
                 "currency": "JPY", "optimistic": 0.10, "base": 0.05,
                 "pessimistic": -0.03, "method": "analyst",
                 "analyst_count": 10, "target_mean": 105.0,
-                "forward_per": 12.0, "news": [], "x_sentiment": None,
+                "forward_per": 12.0, "news": [],
             }],
             "portfolio": {"optimistic": 0.10, "base": 0.05, "pessimistic": -0.03},
             "total_value_jpy": 100000,
@@ -322,7 +279,6 @@ class TestFormatReturnEstimate:
                     {"title": "Title Two", "publisher": "Pub2"},
                     {"title": "Title Three", "publisher": "Pub3"},
                 ],
-                "x_sentiment": None,
             }],
             "portfolio": {"optimistic": 0.10, "base": 0.05, "pessimistic": -0.03},
             "total_value_jpy": 100000,
@@ -353,7 +309,6 @@ class TestFormatReturnEstimate:
                     "forward_per": 12.0,
                     "dividend_yield": 0.03,
                     "news": [],
-                    "x_sentiment": None,
                     "value_trap_warning": "利益率低下トレンド、FCFマージン悪化",
                 },
             ],
@@ -386,7 +341,6 @@ class TestFormatReturnEstimate:
                     "forward_per": 10.0,
                     "dividend_yield": 0.025,
                     "news": [],
-                    "x_sentiment": None,
                     "value_trap_warning": None,
                 },
             ],

@@ -62,7 +62,7 @@ class TestFmtFloatSign:
 
 
 class TestBuildLabel:
-    """Tests for build_label() (KIK-418/419)."""
+    """Tests for build_label()."""
 
     def test_basic_label(self):
         row = {"symbol": "7203.T", "name": "Toyota Motor"}
@@ -71,22 +71,6 @@ class TestBuildLabel:
     def test_no_name(self):
         row = {"symbol": "7203.T", "name": None}
         assert build_label(row) == "7203.T"
-
-    def test_with_markers(self):
-        row = {"symbol": "7203.T", "name": "Toyota", "_note_markers": "\u26a0\ufe0f"}
-        result = build_label(row)
-        assert "7203.T Toyota" in result
-        assert "\u26a0\ufe0f" in result
-
-    def test_empty_markers(self):
-        row = {"symbol": "7203.T", "name": "Toyota", "_note_markers": ""}
-        assert build_label(row) == "7203.T Toyota"
-
-    def test_multiple_markers(self):
-        row = {"symbol": "AAPL", "name": "Apple", "_note_markers": "\u26a0\ufe0f\U0001f4dd"}
-        result = build_label(row)
-        assert "\u26a0\ufe0f" in result
-        assert "\U0001f4dd" in result
 
     def test_missing_symbol(self):
         row = {}

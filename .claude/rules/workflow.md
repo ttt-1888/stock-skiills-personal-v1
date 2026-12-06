@@ -86,7 +86,7 @@ git worktree add -b feature/kik-{NNN}-{short-desc} ~/stock-skills-kik{NNN} main
 | テスター名 | 担当 | 検証内容 |
 |-----------|------|---------|
 | screener-tester | スクリーニング | `run_screen.py` を複数プリセット・リージョンで実行 |
-| report-tester | レポート+ウォッチリスト | `generate_report.py` + `manage_watchlist.py` の CRUD |
+| report-tester | レポート | `generate_report.py` |
 | portfolio-tester | ポートフォリオ | `run_portfolio.py` の全サブコマンド（list/snapshot/analyze/health/forecast） |
 | stress-tester | ストレステスト | `run_stress_test.py` を複数シナリオで実行 |
 

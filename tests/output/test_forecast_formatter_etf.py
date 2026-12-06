@@ -26,7 +26,6 @@ def _make_stock_forecast(symbol, method="analyst", base=0.08):
         "forward_per": 12.0,
         "annualized_volatility": None,
         "news": [],
-        "x_sentiment": None,
         "value_trap_warning": None,
         "catalyst_adjustment": 0.0,
     }
@@ -55,7 +54,6 @@ def _make_etf_forecast(symbol, base=0.06, volatility=0.15):
         "data_months": 36,
         "annualized_volatility": volatility,
         "news": [],
-        "x_sentiment": None,
         "value_trap_warning": None,
         "catalyst_adjustment": 0.0,
     }

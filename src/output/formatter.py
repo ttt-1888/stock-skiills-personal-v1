@@ -168,9 +168,7 @@ def format_shareholder_return_markdown(results: list[dict]) -> str:
     def _sr_label(r, row):
         name = row.get("name", row.get("symbol", "?"))
         symbol = row.get("symbol", "")
-        markers = row.get("_note_markers", "")
-        suffix = f" {markers}" if markers else ""
-        return f"{name} ({symbol}){suffix}"
+        return f"{name} ({symbol})"
 
     def _pct_manual(val):
         return f"{val*100:.2f}%" if val else "-"
@@ -194,49 +192,7 @@ def format_shareholder_return_markdown(results: list[dict]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 7. Trending
-# ---------------------------------------------------------------------------
-
-def format_trending_markdown(results: list[dict], market_context: str = "") -> str:
-    """Format trending stock screening results."""
-    def _cls(r, row):
-        c = row.get("classification", "")
-        if "データ不足" in c:
-            return "⚪不足"
-        if "割安" in c:
-            return "🟢割安"
-        if "適正" in c:
-            return "🟡適正"
-        return "🔴割高"
-
-    def _reason(r, row):
-        reason = row.get("trending_reason") or "-"
-        return reason[:37] + "..." if len(reason) > 40 else reason
-
-    prefix = ""
-    if market_context:
-        prefix = f"> **X市場センチメント**: {market_context}\n\n"
-
-    table = render_screening_table(results, columns=[
-        ("順位", "---:", lambda r, row: str(r)),
-        ("銘柄", ":-----", lambda r, row: _build_label(row)),
-        ("話題の理由", ":---------", _reason),
-        ("株価", "-----:", _price_cell),
-        ("PER", "----:", lambda r, row: _fmt_float(row.get("per"))),
-        ("PBR", "----:", lambda r, row: _fmt_float(row.get("pbr"))),
-        ("配当利回り", "---------:", lambda r, row: _fmt_pct(row.get("dividend_yield"))),
-        ("ROE", "----:", lambda r, row: _fmt_pct(row.get("roe"))),
-        ("スコア", "------:", lambda r, row: _fmt_float(row.get("value_score"))),
-        ("判定", ":----:", _cls),
-    ], empty_msg="X上でトレンド中の銘柄が見つかりませんでした。", legends=[
-        "**判定基準**: 🟢割安(スコア60+) / 🟡適正(スコア30-59) / 🔴割高(スコア30未満) / ⚪不足(データ取得失敗)",
-        "**データソース**: X (Twitter) トレンド → Yahoo Finance ファンダメンタルズ",
-    ])
-    return prefix + table if prefix else table
-
-
-# ---------------------------------------------------------------------------
-# 8. Contrarian
+# 7. Contrarian
 # ---------------------------------------------------------------------------
 
 _GRADE_ICON = {"A": "\U0001f7e2", "B": "\U0001f7e1", "C": "\u26aa", "D": "\U0001f534"}
@@ -268,7 +224,7 @@ def format_contrarian_markdown(results: list[dict]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 9. Momentum
+# 8. Momentum
 # ---------------------------------------------------------------------------
 
 _SURGE_ICONS = {"accelerating": "\U0001f7e2", "surging": "\U0001f7e1", "overheated": "\U0001f534", "none": "\u26aa"}
