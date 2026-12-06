@@ -93,7 +93,6 @@ def isolate_trade_side_effects(monkeypatch):
     """Keep confirmation tests offline and prevent writes outside tmp_path."""
     import portfolio_commands.buy_sell as buy_sell
     monkeypatch.setattr(buy_sell, "save_trade", lambda *args, **kwargs: None)
-    monkeypatch.setattr(buy_sell, "_save_trade_market_context", lambda: None)
 
 
 # ---------------------------------------------------------------------------

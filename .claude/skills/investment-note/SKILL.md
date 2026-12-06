@@ -6,7 +6,7 @@ argument-hint: "[save|list|delete] [--symbol SYMBOL] [--category CATEGORY] [--ty
 
 # 投資メモ管理スキル
 
-このSkillではコマンドを実行せず、ユーザー自身がターミナルで操作するよう案内してください。既定の保存先には個人の投資メモが含まれる可能性があります。メモの内容やコマンドの結果をチャットに貼らないよう伝えてください。
+実際の投資メモや個人的な記録はAIチャットに入力せず、このSkillから読み書きしないでください。実データを扱う場合はユーザー自身が直接ターミナルで `manage_note.py` を実行するよう案内し、結果をチャットへ貼らないよう伝えてください。保存先はWindowsでは `%LOCALAPPDATA%\stock-skills-personal\notes`、macOS/Linuxではユーザーのローカルデータ領域です。
 
 ## ユーザー自身が実行するコマンド
 

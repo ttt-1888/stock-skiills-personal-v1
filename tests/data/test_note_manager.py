@@ -1,6 +1,6 @@
 """Tests for src.data.note_manager module (KIK-397, KIK-429).
 
-Uses tmp_path for JSON file operations, Neo4j is mocked.
+Uses tmp_path for local JSON file operations.
 """
 
 import json
@@ -76,7 +76,6 @@ class TestSaveNote:
     def test_save_note_source_field(self, tmp_path):
         note = save_note("7203.T", "observation", "Note", source="health-check", base_dir=str(tmp_path))
         assert note["source"] == "health-check"
-
 
     def test_save_note_creates_directory(self, tmp_path):
         nested = tmp_path / "sub" / "notes"

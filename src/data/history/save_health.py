@@ -1,11 +1,10 @@
 """Save health check results to history (KIK-578 split from save.py)."""
 
-import json
 from datetime import date, datetime
 
 from src.data.history._helpers import (
     _history_dir,
-    _sanitize,
+    _write_json_atomic,
 )
 
 
@@ -51,7 +50,6 @@ def save_health(
 
     d = _history_dir("health", base_dir)
     path = d / filename
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(_sanitize(payload), f, ensure_ascii=False, indent=2)
+    _write_json_atomic(path, payload)
 
     return str(path.resolve())

@@ -268,20 +268,19 @@ class TestSaveTrade:
         assert "realized_pnl" not in data
         assert "hold_days" not in data
 
-    def test_local_save_skips_external_sync_and_preserves_same_day_trades(self, tmp_path):
+    def test_repeated_saves_preserve_same_day_trades(self, tmp_path):
         first = save_trade(
             "7203.T", "buy", 10, 2850.0, "JPY", "2026-02-14",
-            base_dir=str(tmp_path), sync_external=False,
+            base_dir=str(tmp_path),
         )
         second = save_trade(
             "7203.T", "buy", 5, 2900.0, "JPY", "2026-02-14",
-            base_dir=str(tmp_path), sync_external=False,
+            base_dir=str(tmp_path),
         )
 
         assert first != second
         assert Path(first).exists()
         assert Path(second).exists()
-
 
 # ===================================================================
 # save_stress_test
@@ -289,14 +288,14 @@ class TestSaveTrade:
 
 
 class TestLocalSaveStressTest:
-    def test_local_save_skips_external_sync_and_preserves_same_day_tests(self, tmp_path):
+    def test_repeated_saves_preserve_same_day_tests(self, tmp_path):
         first = save_stress_test(
             "triple_decline", ["7203.T"], -0.2,
-            base_dir=str(tmp_path), sync_external=False,
+            base_dir=str(tmp_path),
         )
         second = save_stress_test(
             "triple_decline", ["7203.T"], -0.3,
-            base_dir=str(tmp_path), sync_external=False,
+            base_dir=str(tmp_path),
         )
 
         assert first != second
@@ -684,12 +683,6 @@ class TestSaveMarketContext:
 
 
 # ===================================================================
-# Neo4j dual-write (KIK-399)
-# ===================================================================
-
-
-
-
 # ===================================================================
 # save_stress_test (KIK-428)
 # ===================================================================

@@ -162,5 +162,4 @@ def test_local_only_skips_raw_data_and_saves_locally(monkeypatch, capsys, tmp_pa
     output = capsys.readouterr().out
     assert "分析用生データ (JSON)" not in output
     assert "Claude" not in output
-    assert saved["sync_external"] is False
     assert saved["base_dir"] == str(tmp_path)

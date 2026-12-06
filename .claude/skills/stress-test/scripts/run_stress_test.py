@@ -586,7 +586,6 @@ def main():
                 concentration=conc,
                 recommendations=recommendations,
                 base_dir=args.history_dir,
-                sync_external=False,
             )
         except Exception as exc:
             if args.local_only:

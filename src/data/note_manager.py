@@ -1,4 +1,4 @@
-"""Note manager -- JSON file persistence.
+"""Note manager -- local JSON persistence.
 
 Notes are investment memos (thesis, observation, concern, review, target)
 attached to specific stocks or to categories (portfolio, market, general).
@@ -11,8 +11,10 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
+from src.data.private_storage import private_data_dir
+from src.data.history._helpers import _write_json_atomic
 
-_NOTES_DIR = "data/notes"
+_NOTES_DIR = str(private_data_dir() / "notes")
 _VALID_TYPES = {"thesis", "observation", "concern", "review", "target", "lesson", "journal", "exit-rule"}
 _VALID_CATEGORIES = {"stock", "portfolio", "market", "general"}
 
@@ -141,8 +143,7 @@ def save_note(
         existing = data if isinstance(data, list) else [data]
 
     existing.append(note)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(existing, f, ensure_ascii=False, indent=2)
+    _write_json_atomic(path, existing)
 
     # KIK-571: Lesson community classification
     if note_type == "lesson":

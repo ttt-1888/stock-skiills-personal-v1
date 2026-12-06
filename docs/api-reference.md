@@ -264,7 +264,7 @@ Portfolio concentration analysis module.
 FX conversion utilities (KIK-511).
 
 - `fx_symbol_for_currency(currency: str) -> Optional[str]` — Return the yfinance FX pair symbol for converting *currency* to JPY.
-- `get_fx_rates(client) -> dict[str, float]` — Fetch major FX rates (per-unit JPY values) via yahoo_client.
+- `get_fx_rates(client, currencies: set[str] | None=None) -> dict[str, float]` — Fetch major FX rates (per-unit JPY values) via yahoo_client.
 - `get_rate(currency: str, fx_rates: dict[str, float]) -> float` — Return the per-unit JPY rate for *currency*.
 - `convert_to_jpy(amount: float, currency: str, fx_rates: dict[str, float]) -> float` — Convert *amount* in *currency* to JPY.
 
@@ -724,7 +724,7 @@ Save health check results to history (KIK-578 split from save.py).
 
 Save stress test and forecast results to history (KIK-578 split from save.py).
 
-- `save_stress_test(scenario: str, symbols: list[str], portfolio_impact: float, per_stock_impacts: list[dict] | None=None, var_result: dict | None=None, high_correlation_pairs: list | None=None, concentration: dict | None=None, recommendations: list | None=None, base_dir: str='data/history', sync_external: bool=True) -> str` — Save stress test results to JSON (KIK-428).
+- `save_stress_test(scenario: str, symbols: list[str], portfolio_impact: float, per_stock_impacts: list[dict] | None=None, var_result: dict | None=None, high_correlation_pairs: list | None=None, concentration: dict | None=None, recommendations: list | None=None, base_dir: str='data/history') -> str` — Save stress test results to JSON (KIK-428).
 - `save_forecast(positions: list[dict], total_value_jpy: float=0, base_dir: str='data/history') -> str` — Save forecast results to JSON (KIK-428).
 
 ### src.data.history.save_report
@@ -750,7 +750,7 @@ Save screening results to history (KIK-578 split from save.py).
 
 Save trade records to history (KIK-578 split from save.py).
 
-- `save_trade(symbol: str, trade_type: str, shares: int, price: float, currency: str, date_str: str, memo: str='', base_dir: str='data/history', sell_price: Optional[float]=None, realized_pnl: Optional[float]=None, pnl_rate: Optional[float]=None, hold_days: Optional[int]=None, cost_price: Optional[float]=None, stock_info: Optional[dict]=None, sync_external: bool=True) -> str` — Save a trade record to JSON.
+- `save_trade(symbol: str, trade_type: str, shares: int, price: float, currency: str, date_str: str, memo: str='', base_dir: str='data/history', sell_price: Optional[float]=None, realized_pnl: Optional[float]=None, pnl_rate: Optional[float]=None, hold_days: Optional[int]=None, cost_price: Optional[float]=None) -> str` — Save a trade record to JSON.
 
 ### src.data.lesson_community
 
@@ -772,7 +772,7 @@ Unified lesson conflict detection engine (KIK-570).
 
 ### src.data.note_manager
 
-Note manager -- JSON file persistence.
+Note manager -- local JSON persistence.
 
 - `save_note(symbol: Optional[str]=None, note_type: str='observation', content: str='', source: str='', category: Optional[str]=None, base_dir: str=_NOTES_DIR, trigger: Optional[str]=None, expected_action: Optional[str]=None, stop_loss: Optional[str]=None, take_profit: Optional[str]=None) -> dict` — Save a note to a JSON file.
 - `load_notes(symbol: Optional[str]=None, note_type: Optional[str]=None, category: Optional[str]=None, base_dir: str=_NOTES_DIR) -> list[dict]` — Load notes from JSON files.
@@ -780,6 +780,12 @@ Note manager -- JSON file persistence.
 - `get_exit_rules(symbol: Optional[str]=None, base_dir: str=_NOTES_DIR) -> list[dict]` — Load exit-rule notes, optionally filtered by symbol (KIK-566).
 - `check_exit_rule(symbol: str, pnl_pct: float, base_dir: str=_NOTES_DIR) -> Optional[dict]` — Check if a position has hit any exit-rule threshold (KIK-566).
 - `delete_note(note_id: str, base_dir: str=_NOTES_DIR) -> bool` — Delete a note by ID from JSON files.
+
+### src.data.private_storage
+
+Resolve user-local storage paths for private investment data.
+
+- `private_data_dir() -> Path` — Return a per-user data directory outside the repository workspace.
 
 ### src.data.user_profile
 

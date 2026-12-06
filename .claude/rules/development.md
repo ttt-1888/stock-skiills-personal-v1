@@ -19,7 +19,7 @@
 
 ## テスト
 
-- `uv run python -m pytest tests/ -q` で全テスト実行（約2374テスト、~20秒）
+- `uv run python -m pytest tests/ -q` で全テスト実行（約2390テスト、~20秒）
 - `tests/conftest.py` に共通フィクスチャ: `stock_info_data`, `stock_detail_data`, `price_history_df`, `mock_yahoo_client`
 - `tests/fixtures/` に JSON/CSV テストデータ（Toyota 7203.T ベース）
 - `mock_yahoo_client` は monkeypatch で yahoo_client モジュール関数をモック

@@ -5,12 +5,11 @@ Shared helpers and re-exports for all portfolio subcommands.
 
 import csv
 import os
-import sys
 from datetime import date
 from typing import Optional
 
-from src.data import yahoo_client
 from src.core.ticker_utils import infer_country as _infer_country
+from src.data import yahoo_client
 
 # ---------------------------------------------------------------------------
 # Optional module imports — registry-based bulk import (KIK-393)
@@ -148,22 +147,6 @@ def _fallback_save_csv(csv_path: str, holdings: list[dict]) -> None:
         writer.writeheader()
         for h in holdings:
             writer.writerow({k: h.get(k, "") for k in fieldnames})
-
-
-# ---------------------------------------------------------------------------
-# Helper: save market context at trade time
-# ---------------------------------------------------------------------------
-
-def _save_trade_market_context() -> None:
-    """Save market context snapshot alongside a trade record."""
-    if not HAS_HISTORY:
-        return
-    try:
-        macro = yahoo_client.get_macro_indicators()
-        if macro:
-            save_market_context({"indices": macro})
-    except Exception as e:
-        print(f"Warning: 市況スナップショット保存失敗: {e}", file=sys.stderr)
 
 
 # ---------------------------------------------------------------------------

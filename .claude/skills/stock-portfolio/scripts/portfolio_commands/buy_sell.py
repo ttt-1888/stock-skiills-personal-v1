@@ -11,7 +11,6 @@ from portfolio_commands import (
     _fallback_load_csv,
     _fallback_save_csv,
     _fmt_conf_price,
-    _save_trade_market_context,
     add_position,
     format_trade_result,
     load_portfolio,
@@ -70,7 +69,6 @@ def cmd_buy(
                     save_trade(symbol, "buy", shares, price, currency, purchase_date, memo)
                 except Exception as e:
                     print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
-                _save_trade_market_context()
             return
     else:
         holdings = _fallback_load_csv(csv_path)
@@ -108,7 +106,6 @@ def cmd_buy(
             save_trade(symbol, "buy", shares, price, currency, purchase_date, memo)
         except Exception as e:
             print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
-        _save_trade_market_context()
 
 def cmd_sell(
     csv_path: str,
@@ -200,7 +197,6 @@ def cmd_sell(
                     )
                 except Exception as e:
                     print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
-                _save_trade_market_context()
             return
         except ValueError as e:
             print(f"Error: {e}")
@@ -233,4 +229,3 @@ def cmd_sell(
                        sell_price=sell_price)
         except Exception as e:
             print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
-        _save_trade_market_context()

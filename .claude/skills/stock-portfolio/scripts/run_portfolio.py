@@ -35,7 +35,6 @@ from portfolio_commands import (
     _fallback_save_csv,
     _print_no_portfolio_message,
     _fmt_conf_price,
-    _save_trade_market_context,
 )
 from portfolio_commands.snapshot import cmd_snapshot
 from portfolio_commands.buy_sell import cmd_buy, cmd_sell
