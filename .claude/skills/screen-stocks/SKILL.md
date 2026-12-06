@@ -63,6 +63,7 @@ uv run python .claude/skills/screen-stocks/scripts/run_screen.py --region <regio
 - `--mode query` (デフォルト): **EquityQuery方式**。yfinance の EquityQuery API を使い、銘柄リスト不要で条件に合う銘柄を直接検索する。全地域に対応。高速。
 - `--mode legacy`: **銘柄リスト方式**。従来のValueScreenerを使用。事前定義した銘柄リスト（日経225、S&P500等）を1銘柄ずつ取得・評価。japan/us/asean のみ対応。
 - `--with-pullback`: **押し目フィルタ追加**。任意のプリセット（value, high-dividend 等）にテクニカル押し目判定を追加適用する。`--preset pullback` との同時指定は不要（pullback プリセットが優先される）。出力は Pullback モードと同じ列形式。
+- `--save-research`: 上位10件までを出典付きでユーザーのローカル研究DBに保存し、従来のリポジトリ内JSON履歴には保存しない。
 
 ## プリセット
 

@@ -382,11 +382,10 @@ Storage port interfaces for history_store and note_manager abstraction (KIK-513)
 
 
 #### class HistoryStore
-Persistent storage for screening/report/trade/health/research history.
+Persistent storage for screening/report/trade/health history.
 
 - `save_screening(preset: str, region: str, results: list[dict], sector: str | None=None, theme: str | None=None, base_dir: str='data/history') -> str` — Save screening results. Returns absolute path of saved file.
 - `save_report(symbol: str, data: dict, score: float, verdict: str, base_dir: str='data/history') -> str` — Save a stock report. Returns absolute path of saved file.
-- `save_research(research_type: str, target: str, result: dict, base_dir: str='data/history') -> str` — Save research results. Returns absolute path of saved file.
 - `load_history(category: str, days_back: int | None=None, base_dir: str='data/history') -> list[dict]` — Load history files for *category*, sorted newest-first.
 
 #### class NoteStore
@@ -733,13 +732,6 @@ Save report results to history (KIK-578 split from save.py).
 
 - `save_report(symbol: str, data: dict, score: float, verdict: str, base_dir: str='data/history') -> str` — Save a stock report to JSON.
 
-### src.data.history.save_research
-
-Save research and market context results to history (KIK-578 split from save.py).
-
-- `save_research(research_type: str, target: str, result: dict, base_dir: str='data/history') -> str` — Save research results to JSON (KIK-405).
-- `save_market_context(context: dict, base_dir: str='data/history') -> str` — Save market context snapshot to JSON (KIK-405).
-
 ### src.data.history.save_screen
 
 Save screening results to history (KIK-578 split from save.py).
@@ -786,6 +778,45 @@ Note manager -- local JSON persistence.
 Resolve user-local storage paths for private investment data.
 
 - `private_data_dir() -> Path` — Return a per-user data directory outside the repository workspace.
+
+### src.data.research.nisa
+
+Refresh and query official NISA growth-quota product lists.
+
+- `refresh_catalog(store, session=None)` — Download IMAJ and JPX lists and atomically replace the local catalog.
+- `check_product(store, product_type, identifier, refresh=True, session=None)` — Check official list membership; unknown categories remain unverified.
+
+### src.data.research.store
+
+SQLite and Markdown persistence for public research records.
+
+
+#### class ResearchStore
+Persist public research without placing records in the repository.
+
+- `now()`
+- `save_discovery(payload)` — Store every discovery result, including zero-result searches.
+- `save_report(payload)` — Validate, render, and persist a cited product report.
+- `save_numeric_report(symbol, data, score, verdict, product_type='listed_stock')` — Store the existing Yahoo Finance report data with an explicit source.
+- `set_watch_status(product_key, status, confirm=False)` — Append a user-confirmed watchlist state transition.
+- `list_watchlist(include_removed=False)`
+- `save_nisa_check(product_type, identifier, result)` — Record every completed or failed product eligibility check.
+- `save_comparison(query, product_keys)` — Compare latest structured reports and persist deterministic changes.
+- `search_history(query='')` — Search local research payloads and return matching records.
+- `preview_delete(record_id)` — Describe one research record before explicit deletion.
+- `delete_record(record_id, confirm=False)` — Delete a single previewed report, search, or comparison.
+- `backup(destination)` — Create an unencrypted ZIP backup of the database and Markdown reports.
+- `restore(source, confirm=False)` — Restore a ZIP after validating paths; existing research files are replaced.
+
+### src.data.research.validation
+
+Validation for structured market-research handoffs.
+
+- `validate_sources(sources)` — Validate report sources and return the set of their identifiers.
+- `validate_claims(claims, source_ids)` — Require every factual assertion to cite a known source.
+- `validate_product(product)` — Validate a public investment product identity.
+- `validate_discovery(payload)` — Validate a discovery result, including zero-result searches.
+- `validate_report(payload)` — Validate a deep-dive or numeric report payload.
 
 ### src.data.user_profile
 
@@ -924,6 +955,13 @@ Output formatters for portfolio management (KIK-342).
 Rebalance proposal output formatter (KIK-447, split from portfolio_formatter.py).
 
 - `format_rebalance_report(proposal: dict) -> str` — Format a rebalance proposal as markdown.
+
+### src.output.research_formatter
+
+Markdown renderers for saved market-research records.
+
+- `render_discovery(payload, record_id)` — Render a cited candidate-search record.
+- `render_report(payload, record_id)` — Render claims with citations and separate opinions from unknowns.
 
 ### src.output.review_formatter
 

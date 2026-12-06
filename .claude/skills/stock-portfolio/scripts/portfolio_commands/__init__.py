@@ -50,7 +50,7 @@ _IMPORT_REGISTRY = [
         ("format_simulation", None),
     ]),
     ("src.data.history", "HISTORY", [
-        ("save_trade", None), ("save_health", None), ("save_market_context", None),
+        ("save_trade", None), ("save_health", None),
         ("save_forecast", None),
     ]),
     ("src.core.portfolio.backtest", "BACKTEST", [

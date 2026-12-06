@@ -54,10 +54,10 @@ uv add --dev <package>
 ### レイヤー概要
 <!-- BEGIN AUTO-GENERATED ARCHITECTURE -->
 ```
-Skills (.claude/skills/*/SKILL.md → scripts/*.py) — 7スキル
+Skills (.claude/skills/*/SKILL.md → scripts/*.py) — 8スキル
 Core   (src/core/) — health/, portfolio/, ports/, risk/, screening/, action_item_bridge, action_item_detector, common, health_check, health_etf, health_labels, market_dashboard, models, proactive_engine, return_estimate, ticker_utils, value_trap
-Data   (src/data/) — context/, history/, yahoo_client/, lesson_community, lesson_conflict, note_manager, private_storage, user_profile
-Output (src/output/) — adjust_formatter, analyze_formatter, forecast_formatter, formatter, health_formatter, portfolio_formatter, rebalance_formatter, review_formatter, simulate_formatter, stress_formatter
+Data   (src/data/) — context/, history/, research/, yahoo_client/, lesson_community, lesson_conflict, note_manager, private_storage, user_profile
+Output (src/output/) — adjust_formatter, analyze_formatter, forecast_formatter, formatter, health_formatter, portfolio_formatter, rebalance_formatter, research_formatter, review_formatter, simulate_formatter, stress_formatter
 
 Config: config/screening_presets.yaml (15 presets), config/exchanges.yaml (60+ regions)
 Rules:  .claude/rules/ (intent-routing, workflow, development, screening, portfolio, testing)

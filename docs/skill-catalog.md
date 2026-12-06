@@ -10,6 +10,7 @@
 | Skill | Description |
 |:---|:---|
 | investment-note | 投資メモの管理。投資テーゼ・懸念・学びなどをノートとして記録・参照・削除。 |
+| market-research | 公開情報を使った投資候補探索・企業や商品の深掘り・過去調査との比較を行い、出典付きでローカル保存する。 |
 | plan-execute | プランモード — ワークフローを設計・実行・レビューする。「プランモードで」と言われたときに起動。 |
 | screen-stocks | 割安株スクリーニング。EquityQuery で銘柄リスト不要のスクリーニング。PER/PBR/配当利回り/ROE等で日本株・米国株・ASEAN株・香港株... |
 | stock-portfolio | ポートフォリオ管理。保有銘柄の一覧表示・売買記録・構造分析。ストレステストの入力データ基盤。 |
@@ -33,6 +34,7 @@
 - `--top N`: 上位N件表示
 - `--with-pullback`: 押し目分析を付加
 - `--theme`: 対応プリセットに固定テーマを指定
+- `--save-research`: 上位10件までを出典付きでリポジトリ外の研究DBへ保存
 
 **Examples**:
 ```bash
@@ -66,13 +68,31 @@ uv run python .claude/skills/stock-report/scripts/generate_report.py AAPL
 
 **Output**: Markdown レポート (基本情報/バリュエーション/割安度判定/逆張りシグナル/株主還元率/3年還元推移/バリュートラップ判定)
 
+**保存**: Yahoo Finance の出典・取得日時と数値データを、ユーザーのローカル研究DBに自動保存。
+
 **Core Dependencies**: `src/core/screening/indicators.py`, `src/core/value_trap.py`, `src/core/screening/contrarian.py`, `src/data/yahoo_client.py`
 
 ---
 
-## 3. watchlist
+## 3. market-research
+
+公開情報による候補探索・個別深掘り・過去レポートとの比較。事実・見解・未確認事項を分け、主張ごとに出典を付け、Pythonで構造・出典参照・数値差分を検証します。
+
+**Skill**: `.claude/skills/market-research/SKILL.md`
+
+**Python**: `src/data/research/`, `src/output/research_formatter.py`, `scripts/research_cli.py`
+
+**NISA照合**: IMAJの成長投資枠対象商品一覧と、JPXの対象銘柄一覧を取得して照合します。個別株の一覧照合や証券会社での取扱いが確認できない場合は未確認とし、対象外とは断定しません。
+
+**保存先**: `%LOCALAPPDATA%/stock-skills-personal/research/`（Windows）、XDGデータ領域（macOS/Linux）。SQLite、Markdown、NISA確認、ウォッチ状態、比較履歴を保存します。GitHub同期はありません。
+
+---
+
+## 4. watchlist
 
 ウォッチリストの CRUD 管理。
+
+調査レポートに紐づく商品ID・状態履歴は `/market-research` で管理します。このスキルは従来の単純な銘柄リスト用です。
 
 **Script**: `.claude/skills/watchlist/scripts/manage_watchlist.py`
 
@@ -94,7 +114,7 @@ uv run python .claude/skills/watchlist/scripts/manage_watchlist.py remove --name
 
 ---
 
-## 4. stress-test
+## 5. stress-test
 
 実際の保有銘柄・比率はユーザー自身が `scripts/local_portfolio.py stress-test` で扱い、結果をチャットに貼らない。以下は公開・テストデータ用。
 
@@ -122,7 +142,7 @@ uv run python .claude/skills/stress-test/scripts/run_stress_test.py --portfolio 
 
 ---
 
-## 5. stock-portfolio
+## 6. stock-portfolio
 
 **個人データ保護**: 実際の保有・売買・損益・投資メモはAI/Skillで扱わず、ユーザー自身が `scripts/local_portfolio.py` を実行し、結果をチャットに貼らない。価格取得時は公開銘柄コードがYahoo Financeに送られる。以下のSkill例は隔離したテスト環境とテスト専用CSV・履歴でのみ実行する。デフォルトのCSVや履歴に実データがある環境では実行しない。
 
@@ -166,7 +186,7 @@ uv run python .claude/skills/stock-portfolio/scripts/run_portfolio.py --csv TEST
 
 ---
 
-## 6. investment-note
+## 7. investment-note
 
 投資メモの管理。ローカル JSON に保存。実際の投資メモはAI/Skillで操作せずユーザー自身がローカル操作する。
 
@@ -195,4 +215,4 @@ uv run python .claude/skills/investment-note/scripts/manage_note.py delete --id 
 
 ## 終了した機能
 
-深掘りリサーチ・Xセンチメント、トレンド銘柄やテーマの自動発見、知識グラフ検索・自動コンテキスト注入は終了しました。履歴のローカル保存は継続しますが、自然言語での横断検索は提供しません。
+旧Grok連携、Xセンチメント、トレンド銘柄やテーマの自動発見、知識グラフ検索・自動コンテキスト注入は終了しました。公開市場リサーチとローカル履歴検索は `/market-research` で再構成されています。

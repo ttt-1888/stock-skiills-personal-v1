@@ -4,7 +4,7 @@
 
 - Python 3.10+。依存関係は `pyproject.toml`、固定バージョンは `uv.lock` で管理する
 - セットアップ: `uv sync`。依存追加は `uv add <package>`、開発依存は `uv add --dev <package>`
-- 主要依存: yfinance, pyyaml, numpy, pandas, requests。テストに pytest を使用
+- 主要依存: yfinance, pyyaml, numpy, pandas, requests, openpyxl。テストに pytest を使用
 
 ## コーディング規約
 
@@ -19,7 +19,7 @@
 
 ## テスト
 
-- `uv run python -m pytest tests/ -q` で全テスト実行（約2390テスト、~20秒）
+- `uv run python -m pytest tests/ -q` で全テスト実行（約2397テスト、~20秒）
 - `tests/conftest.py` に共通フィクスチャ: `stock_info_data`, `stock_detail_data`, `price_history_df`, `mock_yahoo_client`
 - `tests/fixtures/` に JSON/CSV テストデータ（Toyota 7203.T ベース）
 - `mock_yahoo_client` は monkeypatch で yahoo_client モジュール関数をモック
@@ -41,7 +41,7 @@
 
 ### 新モジュール配置
 - ドメインロジック → src/core/{screening,portfolio,risk,health}/
-- データ取得/保存 → src/data/{yahoo_client,history,context}/
+- データ取得/保存 → src/data/{yahoo_client,history,context,research}/
 - 出力整形 → src/output/
 - 汎用ユーティリティ → src/core/common.py
 - テスト → tests/{core,data,output}/ （src/ と1:1対応）

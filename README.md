@@ -50,11 +50,11 @@ uv pip install --python .venv\Scripts\python.exe --upgrade pip certifi
 
 macOS/Linux の場合は `--python .venv/bin/python` を指定します。pip で直接管理している環境では `python -m pip install --upgrade pip certifi` を使ってください。uv 管理の環境では、プロジェクト依存の更新と同期を優先してください。
 
-### 終了した機能
+旧Grok連携、Xセンチメント、トレンド銘柄・テーマの自動検出、Neo4j/TEI の知識グラフ検索と自動コンテキスト注入は終了しました。出典付きの公開情報調査は `/market-research` で行います。
 
-Grok を使った深掘りリサーチ・Xセンチメント、トレンド銘柄・テーマの自動検出、Neo4j/TEI の知識グラフ検索と自動コンテキスト注入は終了しました。これらのサービスの設定は不要です。Yahoo Finance を使うスクリーニングとレポートは引き続き利用できます。
+新しい探索・調査レポート・比較・ウォッチ状態は、リポジトリ外の `%LOCALAPPDATA%\stock-skills-personal\research\`（macOS/Linux: `$XDG_DATA_HOME/stock-skills-personal/research/`、未設定時は `~/.local/share/stock-skills-personal/research/`）へSQLiteとMarkdownで保存します。旧 `data/history/` は移行・削除しません。研究データをGitHubへ同期しません。バックアップZIPは暗号化されないため、OSの暗号化ストレージ内で管理してください。
 
-スクリーニング・レポート等の実行履歴は `data/history/` にローカル JSON として保存されます。ローカルファイルの保存は、自然言語による履歴横断検索や自動注入を意味しません。取引履歴・メモなどの個人データはユーザー自身が直接ローカルで扱い、チャットに貼らないでください。
+Xセンチメント、トレンドの自動発見、知識グラフ検索、過去データの自動コンテキスト注入は提供しません。実際の保有・取引・損益・投資メモはユーザー自身が直接ローカルで扱い、チャットに貼らないでください。
 
 ## スキル一覧
 
@@ -100,6 +100,26 @@ EquityQuery で日本株・米国株・ASEAN株等から銘柄を検索。複数
 - 割安度判定（0-100点スコア）
 - **株主還元**（配当利回り + 自社株買い利回り = 総株主還元率）
 
+公開銘柄コードはYahoo Financeへ送信され、取得した数値レポートはユーザーのローカル研究DBに自動保存されます。
+
+### `/market-research` — 候補探索・公開情報の深掘り
+
+自然言語の依頼から業界・企業・商品を探索し、一次情報を優先して競合、ビジネスモデル、リスク等を調査します。事実・見解・未確認事項を分け、主張ごとに出典を付けてMarkdownとSQLiteに保存します。Pythonが必須項目、引用参照、数値差分、履歴保存を検証しますが、引用内容の意味的一致を自動保証するものではありません。
+
+- 対象: 国内外上場株式、NISA成長投資枠対象ETF・REIT・投資信託
+- 候補は5〜10件を目安とし、候補不足を水増しせず、条件が曖昧なら総合順位を作りません。
+- 公式商品一覧で照合できない場合は未確認とし、証券会社での取扱いと制度適格性を区別します。
+- 再調査やウォッチ状態変更は明示依頼時のみ。売買判断や実保有管理は行いません。
+
+手動管理コマンド:
+
+```powershell
+uv run python scripts/research_cli.py history --query <銘柄名や業界>
+uv run python scripts/research_cli.py products --query <銘柄名>
+uv run python scripts/research_cli.py watch list
+uv run python scripts/research_cli.py backup --output <バックアップZIP>
+```
+
 ### `/watchlist` — ウォッチリスト管理
 
 銘柄の追加・削除・一覧表示。
@@ -133,7 +153,7 @@ uv run python .claude/skills/investment-note/scripts/manage_note.py --help
 
 ## アーキテクチャ
 
-Skills → Core（screening / portfolio / risk / health）→ Data（Yahoo Finance・ローカル履歴/メモ）→ Output（フォーマッター）。Yahoo Finance へのアクセスは `src/data/yahoo_client.py` を経由します。詳細は [docs/architecture.md](docs/architecture.md) と [docs/skill-catalog.md](docs/skill-catalog.md) を参照。
+Skills → Core（screening / portfolio / risk / health）→ Data（Yahoo Finance・ローカル履歴/研究DB/メモ）→ Output（フォーマッター）。Yahoo Finance へのアクセスは `src/data/yahoo_client.py` を経由します。詳細は [docs/architecture.md](docs/architecture.md) と [docs/skill-catalog.md](docs/skill-catalog.md) を参照。
 
 ## テスト
 
