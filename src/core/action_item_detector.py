@@ -1,7 +1,7 @@
 """Action item detector for proactive suggestions (KIK-472, KIK-489).
 
 Converts proactive engine suggestions and health check data into structured
-action items for local display and Neo4j storage.
+action items for local display.
 """
 
 import re

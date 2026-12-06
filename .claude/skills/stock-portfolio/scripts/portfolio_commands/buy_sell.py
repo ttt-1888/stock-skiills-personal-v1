@@ -107,7 +107,6 @@ def cmd_buy(
         except Exception as e:
             print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
 
-
 def cmd_sell(
     csv_path: str,
     symbol: str,

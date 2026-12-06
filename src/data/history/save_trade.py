@@ -7,7 +7,6 @@ from src.data.history._helpers import (
     _safe_filename,
     _history_dir,
     _write_json_atomic,
-    _dual_write_graph,
 )
 
 
@@ -25,8 +24,6 @@ def save_trade(
     pnl_rate: Optional[float] = None,
     hold_days: Optional[int] = None,
     cost_price: Optional[float] = None,
-    stock_info: Optional[dict] = None,
-    sync_external: bool = False,
 ) -> str:
     """Save a trade record to JSON.
 
@@ -44,8 +41,6 @@ def save_trade(
         保有日数（KIK-441）。
     cost_price : float, optional
         取得単価（KIK-441）。sell 時に保存。
-    sync_external : bool
-        False の場合、履歴JSONだけを保存し、embedding/Neo4j 同期を行わない。
     """
     today = date.today().isoformat()
     now = datetime.now().isoformat(timespec="seconds")
@@ -79,43 +74,9 @@ def save_trade(
 
     d = _history_dir("trade", base_dir)
     path = d / filename
-    if not sync_external and path.exists():
+    if path.exists():
         suffix = datetime.now().strftime("%H%M%S%f")
         path = d / f"{today}_{identifier}_{suffix}.json"
     _write_json_atomic(path, payload)
-
-    if not sync_external:
-        return str(path.resolve())
-
-    # Neo4j dual-write (KIK-399/420/555) -- graceful degradation
-    def _graph_write(sem_summary, emb):
-        from src.data.graph_store import merge_trade, merge_stock
-        # KIK-555: Enrich Stock metadata from stock_info or yfinance
-        _si = stock_info
-        if not _si:
-            try:
-                from src.data import yahoo_client
-                _si = yahoo_client.get_stock_info(symbol) or {}
-            except Exception:
-                _si = {}
-        merge_stock(
-            symbol=symbol,
-            name=_si.get("name", ""),
-            sector=_si.get("sector", ""),
-            country=_si.get("country", ""),
-        )
-        merge_trade(
-            trade_date=date_str, trade_type=trade_type, symbol=symbol,
-            shares=shares, price=price, currency=currency, memo=memo,
-            semantic_summary=sem_summary, embedding=emb,
-            sell_price=sell_price, realized_pnl=realized_pnl,
-            hold_days=hold_days,
-        )
-
-    _dual_write_graph(
-        _graph_write, "trade",
-        dict(date=date_str, trade_type=trade_type,
-             symbol=symbol, shares=shares, memo=memo),
-    )
 
     return str(path.resolve())

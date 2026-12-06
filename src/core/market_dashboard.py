@@ -1,7 +1,7 @@
 """Market dashboard — quantitative market overview (KIK-567).
 
 Provides Fear & Greed score, VIX history/phase, yield curve analysis.
-Uses yfinance only (no Grok API required).
+Uses Yahoo Finance data.
 """
 
 import time

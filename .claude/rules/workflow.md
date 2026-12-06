@@ -19,15 +19,9 @@ git worktree add -b feature/kik-{NNN}-{short-desc} ~/stock-skills-kik{NNN} main
 - ブランチ名: `feature/kik-{NNN}-{short-desc}`
 - 以降のすべての作業（実装・テスト・結合試験）はこのworktree上で行う
 
-### Worktree 上の準備（gitignore対象ファイル）
+### Worktree 上の準備
 
-結合試験でポートフォリオ系コマンドを使う場合、gitignore対象のデータをコピーする:
-
-```bash
-mkdir -p ~/stock-skills-kik{NNN}/.claude/skills/stock-portfolio/data
-cp ~/stock-skills/.claude/skills/stock-portfolio/data/portfolio.csv \
-   ~/stock-skills-kik{NNN}/.claude/skills/stock-portfolio/data/
-```
+結合試験では実際の個人データをコピーせず、独立したテスト用データを使用する。実際のポートフォリオ・投資メモは AI/Skill から読み取らない。
 
 ## 2. 設計フェーズ
 
@@ -104,7 +98,7 @@ cp ~/stock-skills/.claude/skills/stock-portfolio/data/portfolio.csv \
 4. 全テスター PASS を確認
 5. チームをシャットダウン・削除
 
-### 結合試験のスクリプト実行パス
+### 結合試験のスクリプト実行パス（公開情報・テストデータのみ）
 
 Worktree上で実行するため、パスを明示する:
 
@@ -112,8 +106,6 @@ Worktree上で実行するため、パスを明示する:
 cd ~/stock-skills-kik{NNN}
 uv run python .claude/skills/screen-stocks/scripts/run_screen.py --region japan --preset value --top 5
 uv run python .claude/skills/stock-report/scripts/generate_report.py 7203.T
-uv run python .claude/skills/watchlist/scripts/manage_watchlist.py list
-uv run python .claude/skills/stock-portfolio/scripts/run_portfolio.py snapshot
 uv run python .claude/skills/stress-test/scripts/run_stress_test.py --portfolio 7203.T,AAPL
 ```
 
@@ -128,7 +120,7 @@ uv run python .claude/skills/stress-test/scripts/run_stress_test.py --portfolio 
 
 ### 自動生成ドキュメント（KIK-525）
 
-以下は `scripts/generate_docs.py all` で自動生成されるため手動更新不要:
+以下は `scripts/generate_docs.py all` で生成される。生成元の古い docstring やテンプレートに廃止機能が残る場合があるため、生成後の内容を確認・修正すること:
 
 | 対象 | 自動生成内容 |
 |:---|:---|

@@ -374,20 +374,20 @@ class TestRunScreenerWithSpec:
 # ---------------------------------------------------------------------------
 
 class TestBuildDefaultRegistry:
-    def test_all_15_presets_registered(self):
+    def test_supported_presets_registered(self):
         registry = build_default_registry()
         presets = registry.list_presets()
         expected = sorted([
             "value", "high-dividend", "growth", "growth-value",
             "deep-value", "quality", "pullback", "alpha",
-            "trending", "long-term", "shareholder-return",
+            "long-term", "shareholder-return",
             "high-growth", "small-cap-growth", "contrarian", "momentum",
         ])
         assert presets == expected
 
-    def test_trending_is_special(self):
+    def test_trending_is_not_registered(self):
         registry = build_default_registry()
-        assert registry.get("trending").category == "special"
+        assert not registry.has("trending")
 
     def test_growth_variants_category(self):
         registry = build_default_registry()
@@ -398,7 +398,6 @@ class TestBuildDefaultRegistry:
     def test_theme_unsupported(self):
         registry = build_default_registry()
         unsupported = registry.theme_unsupported_presets()
-        assert "trending" in unsupported
         assert "pullback" in unsupported
         assert "alpha" in unsupported
         assert "value" not in unsupported

@@ -1,8 +1,7 @@
 """Lesson community classification and query (KIK-571).
 
 Classifies lessons into thematic communities (判断バイアス/売買ルール/マクロ戦略)
-using keyword-based rules. Provides Neo4j integration for
-LessonCommunity nodes and CATEGORIZED_AS relationships.
+using keyword-based rules.
 """
 
 from typing import Optional
@@ -62,84 +61,6 @@ def classify_lesson(content: str = "", trigger: str = "") -> str:
         return "その他"
 
     return max(scores, key=scores.get)
-
-
-# ---------------------------------------------------------------------------
-# Neo4j operations
-# ---------------------------------------------------------------------------
-
-def merge_lesson_community(note_id: str, community_name: str) -> bool:
-    """Create LessonCommunity node and CATEGORIZED_AS relationship."""
-    try:
-        from src.data.graph_store import _common
-        if _common._get_mode() == "off":
-            return False
-        driver = _common._get_driver()
-        if driver is None:
-            return False
-        with driver.session() as session:
-            session.run(
-                "MERGE (lc:LessonCommunity {name: $name})",
-                name=community_name,
-            )
-            session.run(
-                "MATCH (n:Note {id: $note_id}) "
-                "MATCH (lc:LessonCommunity {name: $name}) "
-                "MERGE (n)-[:CATEGORIZED_AS]->(lc)",
-                note_id=note_id,
-                name=community_name,
-            )
-        return True
-    except Exception:
-        return False
-
-
-def get_lessons_by_theme(theme: str, limit: int = 5) -> list[dict]:
-    """Get lessons belonging to a specific LessonCommunity.
-
-    Returns list of {id, content, trigger, expected_action, date, symbol}.
-    """
-    try:
-        from src.data.graph_query._common import _get_driver
-        driver = _get_driver()
-        if driver is None:
-            return []
-        with driver.session() as session:
-            result = session.run(
-                "MATCH (n:Note {type: 'lesson'})-[:CATEGORIZED_AS]->"
-                "(lc:LessonCommunity {name: $theme}) "
-                "RETURN n.id AS id, n.content AS content, "
-                "n.trigger AS trigger, n.expected_action AS expected_action, "
-                "n.date AS date "
-                "ORDER BY n.date DESC LIMIT $limit",
-                theme=theme,
-                limit=limit,
-            )
-            return [dict(r) for r in result]
-    except Exception:
-        return []
-
-
-def get_all_lesson_communities() -> list[dict]:
-    """Get all LessonCommunity nodes with their lesson counts.
-
-    Returns list of {name, count}.
-    """
-    try:
-        from src.data.graph_query._common import _get_driver
-        driver = _get_driver()
-        if driver is None:
-            return []
-        with driver.session() as session:
-            result = session.run(
-                "MATCH (lc:LessonCommunity) "
-                "OPTIONAL MATCH (n:Note)-[:CATEGORIZED_AS]->(lc) "
-                "RETURN lc.name AS name, count(n) AS count "
-                "ORDER BY count DESC"
-            )
-            return [dict(r) for r in result]
-    except Exception:
-        return []
 
 
 # ---------------------------------------------------------------------------

@@ -268,65 +268,39 @@ class TestSaveTrade:
         assert "realized_pnl" not in data
         assert "hold_days" not in data
 
-    def test_local_save_skips_external_sync_and_preserves_same_day_trades(self, tmp_path):
-        with patch("src.data.history.save_trade._dual_write_graph") as graph_write:
-            first = save_trade(
-                "7203.T", "buy", 10, 2850.0, "JPY", "2026-02-14",
-                base_dir=str(tmp_path), sync_external=False,
-            )
-            second = save_trade(
-                "7203.T", "buy", 5, 2900.0, "JPY", "2026-02-14",
-                base_dir=str(tmp_path), sync_external=False,
-            )
+    def test_repeated_saves_preserve_same_day_trades(self, tmp_path):
+        first = save_trade(
+            "7203.T", "buy", 10, 2850.0, "JPY", "2026-02-14",
+            base_dir=str(tmp_path),
+        )
+        second = save_trade(
+            "7203.T", "buy", 5, 2900.0, "JPY", "2026-02-14",
+            base_dir=str(tmp_path),
+        )
 
         assert first != second
         assert Path(first).exists()
         assert Path(second).exists()
-        graph_write.assert_not_called()
-
-    def test_private_history_defaults_to_local_only(self, tmp_path):
-        with (
-            patch("src.data.history.save_trade._dual_write_graph") as trade_graph,
-            patch("src.data.history.save_misc._dual_write_graph") as misc_graph,
-            patch("src.data.history.save_health._dual_write_graph") as health_graph,
-        ):
-            save_trade(
-                "7203.T", "buy", 10, 100.0, "JPY", "2026-02-14",
-                base_dir=str(tmp_path),
-            )
-            save_stress_test(
-                "synthetic scenario", ["7203.T"], -0.1,
-                base_dir=str(tmp_path),
-            )
-            save_health(_sample_health_data(), base_dir=str(tmp_path))
-            save_forecast([], base_dir=str(tmp_path))
-
-        trade_graph.assert_not_called()
-        misc_graph.assert_not_called()
-        health_graph.assert_not_called()
-
 
 # ===================================================================
 # save_stress_test
 # ===================================================================
 
 
-class TestSaveStressTest:
-    def test_local_save_skips_external_sync_and_preserves_same_day_tests(self, tmp_path):
-        with patch("src.data.history.save_misc._dual_write_graph") as graph_write:
-            first = save_stress_test(
-                "triple_decline", ["7203.T"], -0.2,
-                base_dir=str(tmp_path), sync_external=False,
-            )
-            second = save_stress_test(
-                "triple_decline", ["7203.T"], -0.3,
-                base_dir=str(tmp_path), sync_external=False,
-            )
+class TestLocalSaveStressTest:
+    def test_repeated_saves_preserve_same_day_tests(self, tmp_path):
+        first = save_stress_test(
+            "triple_decline", ["7203.T"], -0.2,
+            base_dir=str(tmp_path),
+        )
+        second = save_stress_test(
+            "triple_decline", ["7203.T"], -0.3,
+            base_dir=str(tmp_path),
+        )
 
         assert first != second
         assert Path(first).exists()
         assert Path(second).exists()
-        graph_write.assert_not_called()
 
 
 # ===================================================================
@@ -375,6 +349,27 @@ class TestSaveHealth:
 
 
 class TestLoadHistory:
+    def test_unreadable_file_is_reported_and_other_files_load(self, tmp_path, caplog):
+        directory = tmp_path / "screen"
+        directory.mkdir()
+        valid = directory / "2026-01-01_valid.json"
+        blocked = directory / "2026-01-02_blocked.json"
+        valid.write_text('{"preset": "value"}', encoding="utf-8")
+        blocked.touch()
+        original_open = open
+
+        def guarded_open(path, *args, **kwargs):
+            if path == blocked:
+                raise PermissionError("access denied")
+            return original_open(path, *args, **kwargs)
+
+        with patch("src.data.history.load.open", side_effect=guarded_open, create=True):
+            results = load_history("screen", base_dir=str(tmp_path))
+
+        assert results == [{"preset": "value"}]
+        assert "2026-01-02_blocked.json" in caplog.text
+        assert "access denied" in caplog.text
+
     def test_load_empty_directory(self, tmp_path):
         result = load_history("screen", base_dir=str(tmp_path))
         assert result == []
@@ -688,119 +683,6 @@ class TestSaveMarketContext:
 
 
 # ===================================================================
-# Neo4j dual-write (KIK-399)
-# ===================================================================
-
-
-class TestGraphDualWrite:
-    """Verify that save_* functions call graph_store merge functions."""
-
-    @patch("src.data.history.merge_screen", create=True)
-    @patch("src.data.history.merge_stock", create=True)
-    def test_screening_calls_graph(self, mock_stock, mock_screen, tmp_path):
-        with patch.dict("sys.modules", {}):
-            save_screening("value", "japan", [{"symbol": "7203.T", "name": "Toyota", "sector": "Auto"}], base_dir=str(tmp_path))
-
-    def test_screening_graph_failure_still_saves(self, tmp_path):
-        with patch("src.data.graph_store.merge_stock", side_effect=Exception("Neo4j down")):
-            path = save_screening("value", "japan", [{"symbol": "7203.T"}], base_dir=str(tmp_path))
-            assert Path(path).exists()
-
-    def test_report_graph_failure_still_saves(self, tmp_path):
-        with patch("src.data.graph_store.merge_stock", side_effect=Exception("Neo4j down")):
-            path = save_report("7203.T", _sample_stock_data(), 72.5, "割安", base_dir=str(tmp_path))
-            assert Path(path).exists()
-
-    def test_trade_graph_failure_still_saves(self, tmp_path):
-        with patch("src.data.graph_store.merge_stock", side_effect=Exception("Neo4j down")):
-            path = save_trade("7203.T", "buy", 100, 2850, "JPY", "2026-02-17", base_dir=str(tmp_path))
-            assert Path(path).exists()
-
-    def test_health_graph_failure_still_saves(self, tmp_path):
-        with patch("src.data.graph_store.merge_health", side_effect=Exception("Neo4j down")):
-            path = save_health(_sample_health_data(), base_dir=str(tmp_path))
-            assert Path(path).exists()
-
-    def test_research_graph_failure_still_saves(self, tmp_path):
-        with patch("src.data.graph_store.merge_research_full", side_effect=Exception("Neo4j down")):
-            result = {"type": "stock", "symbol": "7203.T", "summary": "test"}
-            path = save_research("stock", "7203.T", result, base_dir=str(tmp_path))
-            assert Path(path).exists()
-
-    @patch("src.data.graph_store.link_research_supersedes")
-    @patch("src.data.graph_store.merge_research_full")
-    @patch("src.data.graph_store.merge_stock")
-    @patch("src.data.graph_store.is_available", return_value=True)
-    def test_research_passes_sector_to_merge_stock(
-        self, mock_avail, mock_merge_stock, mock_merge_research, mock_link, tmp_path,
-    ):
-        """KIK-490: save_research should pass sector from fundamentals to merge_stock."""
-        result = {
-            "type": "stock",
-            "symbol": "7203.T",
-            "name": "Toyota",
-            "fundamentals": {"sector": "Consumer Cyclical", "per": 10.5},
-            "summary": "test",
-        }
-        save_research("stock", "7203.T", result, base_dir=str(tmp_path))
-        mock_merge_stock.assert_called_once_with(
-            symbol="7203.T", name="Toyota", sector="Consumer Cyclical",
-        )
-
-    @patch("src.data.graph_store.link_research_supersedes")
-    @patch("src.data.graph_store.merge_research_full")
-    @patch("src.data.graph_store.merge_stock")
-    @patch("src.data.graph_store.is_available", return_value=True)
-    def test_research_no_fundamentals_passes_empty_sector(
-        self, mock_avail, mock_merge_stock, mock_merge_research, mock_link, tmp_path,
-    ):
-        """KIK-490: business research without fundamentals passes empty sector."""
-        result = {
-            "type": "business",
-            "symbol": "7751.T",
-            "name": "Canon",
-            "grok_research": {"overview": "imaging"},
-        }
-        save_research("business", "7751.T", result, base_dir=str(tmp_path))
-        mock_merge_stock.assert_called_once_with(
-            symbol="7751.T", name="Canon", sector="",
-        )
-
-    @patch("src.data.graph_store.tag_theme")
-    @patch("src.data.graph_store.merge_screen")
-    @patch("src.data.graph_store.merge_stock")
-    def test_screening_with_theme_calls_tag_theme(self, mock_stock, mock_screen, mock_tag, tmp_path):
-        """KIK-487: save_screening with theme should call tag_theme for each symbol."""
-        save_screening(
-            "value", "japan",
-            [{"symbol": "7203.T", "name": "Toyota", "sector": "Auto"},
-             {"symbol": "6758.T", "name": "Sony", "sector": "Tech"}],
-            theme="ai",
-            base_dir=str(tmp_path),
-        )
-        assert mock_tag.call_count == 2
-        mock_tag.assert_any_call("7203.T", "ai")
-        mock_tag.assert_any_call("6758.T", "ai")
-
-    @patch("src.data.graph_store.tag_theme")
-    @patch("src.data.graph_store.merge_screen")
-    @patch("src.data.graph_store.merge_stock")
-    def test_screening_without_theme_skips_tag(self, mock_stock, mock_screen, mock_tag, tmp_path):
-        """KIK-487: save_screening without theme should not call tag_theme."""
-        save_screening(
-            "value", "japan",
-            [{"symbol": "7203.T", "name": "Toyota"}],
-            base_dir=str(tmp_path),
-        )
-        mock_tag.assert_not_called()
-
-    def test_market_context_graph_failure_still_saves(self, tmp_path):
-        with patch("src.data.graph_store.merge_market_context_full", side_effect=Exception("Neo4j down")):
-            context = {"indices": [{"name": "VIX", "price": 20.0}]}
-            path = save_market_context(context, base_dir=str(tmp_path))
-            assert Path(path).exists()
-
-
 # ===================================================================
 # save_stress_test (KIK-428)
 # ===================================================================
@@ -877,13 +759,6 @@ class TestSaveStressTest:
         assert isinstance(data["portfolio_impact"], float)
         assert data["var_result"]["var_95_daily"] == 0.05
 
-    def test_graph_failure_still_saves(self, tmp_path):
-        with patch("src.data.graph_store.merge_stock", side_effect=Exception("Neo4j down")):
-            path = save_stress_test(
-                scenario="トリプル安", symbols=["7203.T"],
-                portfolio_impact=-0.15, base_dir=str(tmp_path),
-            )
-            assert Path(path).exists()
 
 
 # ===================================================================
@@ -961,14 +836,6 @@ class TestSaveForecast:
         assert data["portfolio"]["base"] == 0
         assert data["portfolio"]["pessimistic"] == 0
 
-    def test_graph_failure_still_saves(self, tmp_path):
-        with patch("src.data.graph_store.merge_stock", side_effect=Exception("Neo4j down")):
-            path = save_forecast(
-                positions=self._sample_positions(),
-                total_value_jpy=5000000,
-                base_dir=str(tmp_path),
-            )
-            assert Path(path).exists()
 
 
 class TestBaseDirParameter:
@@ -977,3 +844,22 @@ class TestBaseDirParameter:
         path = save_screening("value", "japan", [], base_dir=deep_dir)
         assert Path(path).exists()
         assert "a/b/c/screen" in path or "a\\b\\c\\screen" in path
+
+
+def test_history_saves_are_local_only(tmp_path):
+    with patch("requests.sessions.Session.request") as request:
+        save_screening("value", "japan", [{"symbol": "AAPL"}], base_dir=str(tmp_path))
+        save_report("AAPL", {}, 1, "ok", base_dir=str(tmp_path))
+        save_trade("AAPL", "buy", 1, 100, "USD", "2026-01-01", base_dir=str(tmp_path))
+        save_health({}, base_dir=str(tmp_path))
+        save_research("stock", "AAPL", {}, base_dir=str(tmp_path))
+        save_market_context({}, base_dir=str(tmp_path))
+        save_stress_test("scenario", ["AAPL"], -0.1, base_dir=str(tmp_path))
+        save_forecast([], base_dir=str(tmp_path))
+    request.assert_not_called()
+
+
+def test_trade_save_does_not_fetch_stock_metadata(tmp_path):
+    with patch("src.data.yahoo_client.get_stock_info") as get_stock_info:
+        save_trade("AAPL", "buy", 1, 100, "USD", "2026-01-01", base_dir=str(tmp_path))
+    get_stock_info.assert_not_called()

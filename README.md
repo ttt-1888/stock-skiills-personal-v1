@@ -22,7 +22,7 @@ uv run python scripts/local_portfolio.py sell --symbol AAPL --shares 5 --price 1
 uv run python scripts/local_portfolio.py stress-test --symbols 7203.T,AAPL --weights 0.6,0.4
 ```
 
-購入・売却は既定でプレビューのみです。内容を確認して記録する場合だけ `--confirm` を付けて再実行してください。履歴はローカル保存し、TEI/Neo4jへの同期は行いません。`snapshot` と `stress-test` は価格・財務情報取得のため公開銘柄コードをYahoo Financeへ送ります。CLIの出力には保有株数・損益などの個人情報が含まれます。
+購入・売却は既定でプレビューのみです。内容を確認して記録する場合だけ `--confirm` を付けて再実行してください。履歴はローカル保存されます。`snapshot` と `stress-test` は価格・財務情報取得のため公開銘柄コードをYahoo Financeへ送ります。CLIの出力には保有株数・損益などの個人情報が含まれます。
 
 保存先はWindowsでは `%LOCALAPPDATA%\stock-skills-personal\`、macOS/Linuxでは `$XDG_DATA_HOME/stock-skills-personal/`（未設定時は `~/.local/share/stock-skills-personal/`）です。旧リポジトリ内データは自動移行しません。PF・履歴・メモのバックアップと復元:
 
@@ -50,30 +50,17 @@ uv pip install --python .venv\Scripts\python.exe --upgrade pip certifi
 
 macOS/Linux の場合は `--python .venv/bin/python` を指定します。pip で直接管理している環境では `python -m pip install --upgrade pip certifi` を使ってください。uv 管理の環境では、プロジェクト依存の更新と同期を優先してください。
 
-### 環境変数
+### 終了した機能
 
-```bash
-# Grok API（Xセンチメント分析、任意）
-export XAI_API_KEY=xai-xxxxxxxxxxxxx
+Grok を使った深掘りリサーチ・Xセンチメント、トレンド銘柄・テーマの自動検出、Neo4j/TEI の知識グラフ検索と自動コンテキスト注入は終了しました。これらのサービスの設定は不要です。Yahoo Finance を使うスクリーニングとレポートは引き続き利用できます。
 
-# Neo4j 書き込み深度（off/summary/full、Neo4jを使う場合のみ）
-export NEO4J_MODE=full
-
-# TEI ベクトル検索エンドポイント（任意。サービスは別途用意）
-export TEI_URL=http://localhost:8081
-
-# コンテキスト鮮度閾値（時間単位、予定: KIK-427）
-export CONTEXT_FRESH_HOURS=24    # これ以内 → キャッシュで回答
-export CONTEXT_RECENT_HOURS=168  # これ以内 → 差分更新 / これ超 → フル再取得
-```
-
-すべて任意。未設定でもデフォルト値で動作する。
+スクリーニング・レポート等の実行履歴は `data/history/` にローカル JSON として保存されます。ローカルファイルの保存は、自然言語による履歴横断検索や自動注入を意味しません。取引履歴・メモなどの個人データはユーザー自身が直接ローカルで扱い、チャットに貼らないでください。
 
 ## スキル一覧
 
 ### `/screen-stocks` — 割安株スクリーニング
 
-EquityQuery で日本株・米国株・ASEAN株等から銘柄を検索。15のプリセットと60+地域に対応。
+EquityQuery で日本株・米国株・ASEAN株等から銘柄を検索。複数のプリセットと60+地域に対応。
 
 ```bash
 # 基本
@@ -81,8 +68,8 @@ EquityQuery で日本株・米国株・ASEAN株等から銘柄を検索。15の�
 /screen-stocks us high-dividend   # 米国高配当
 /screen-stocks asean growth-value # ASEAN成長割安
 
-# プリセット一覧 (15戦略)
-# value / high-dividend / growth / growth-value / deep-value / quality / pullback / alpha / trending
+# 主なプリセット
+# value / high-dividend / growth / growth-value / deep-value / quality / pullback / alpha
 # long-term / shareholder-return / high-growth / small-cap-growth / contrarian / momentum
 
 # テーマ指定
@@ -120,103 +107,33 @@ EquityQuery で日本株・米国株・ASEAN株等から銘柄を検索。15の�
 ```bash
 /watchlist list
 /watchlist add my-list 7203.T AAPL
-/watchlist show my-list
+/watchlist list --name my-list
 ```
 
-### `/stress-test` — ストレステスト
+### `/stress-test` — ストレステスト（公開情報・テストデータのみ）
 
-ポートフォリオのショック感応度・シナリオ分析・相関分析・VaR・推奨アクション。8つの事前定義シナリオ（トリプル安、テック暴落、円高ドル安等）。
+公開銘柄やテストデータのショック感応度・シナリオ分析・相関分析・VaR・推奨アクション。8つの事前定義シナリオ（トリプル安、テック暴落、円高ドル安等）。
 
 ```bash
 /stress-test 7203.T,AAPL,D05.SI
 /stress-test 7203.T,9984.T --scenario トリプル安
 ```
 
-### `/market-research` — 深掘りリサーチ
+### ポートフォリオ管理
 
-銘柄・業界・マーケット・ビジネスモデルの深掘り分析。Grok API で最新ニュース・Xセンチメント・業界動向を取得。
+実際の保有・売買・損益については冒頭の `scripts/local_portfolio.py` をユーザー自身のターミナルで実行してください。AI/Skill には実データを渡さず、結果をチャットに貼らないでください。
 
-```bash
-/market-research stock 7203.T    # 銘柄リサーチ
-/market-research industry 半導体  # 業界リサーチ
-/market-research market 日経平均  # マーケット概況
-/market-research business 7751.T # ビジネスモデル分析
-```
+### 投資メモ
 
-### `/stock-portfolio` — ポートフォリオ管理
+投資メモはローカル JSON に保存されます。実際の投資メモは個人情報として扱い、AI/Skill で操作せず、ユーザー自身のターミナルで操作してください。
 
-保有銘柄の売買記録・損益表示・構造分析・ヘルスチェック・推定利回り・リバランス・シミュレーション。多通貨対応（JPY換算）。
-
-```bash
-/stock-portfolio snapshot   # 現在の損益
-/stock-portfolio buy 7203.T 100 2850 JPY
-/stock-portfolio sell AAPL 5
-/stock-portfolio analyze    # HHI集中度分析
-/stock-portfolio health     # ヘルスチェック（3段階アラート + クロス検出 + バリュートラップ検出 + 還元安定度）
-/stock-portfolio forecast   # 推定利回り（楽観/ベース/悲観 + ニュース + Xセンチメント）
-/stock-portfolio rebalance  # リバランス提案
-/stock-portfolio simulate   # 複利シミュレーション（3シナリオ + 配当再投資 + 積立）
-/stock-portfolio what-if    # What-Ifシミュレーション
-/stock-portfolio backtest   # スクリーニング結果のバックテスト
-```
-
-### `/investment-note` — 投資メモ
-
-投資テーゼ・懸念・学びをノートとして記録・参照・削除。
-
-```bash
-/investment-note save --symbol 7203.T --type thesis --content "EV普及で部品需要増"
-/investment-note list
-/investment-note list --symbol AAPL
-```
-
-### `/graph-query` — 知識グラフ検索
-
-過去のレポート・スクリーニング・取引・リサーチ履歴を自然言語で検索。
-
-```bash
-/graph-query "7203.Tの前回レポートは？"
-/graph-query "繰り返し候補に上がってる銘柄は？"
-/graph-query "NVDAのセンチメント推移"
+```powershell
+uv run python .claude/skills/investment-note/scripts/manage_note.py --help
 ```
 
 ## アーキテクチャ
 
-```
-Skills (.claude/skills/*/SKILL.md → scripts/*.py)
-  │
-  ▼
-Core (src/core/)
-  screening/ ─ screener, indicators, filters, query_builder, alpha, technicals, momentum, contrarian
-  portfolio/ ─ portfolio_manager, portfolio_simulation, concentration, rebalancer, simulator, backtest
-  risk/      ─ correlation, shock_sensitivity, scenario_analysis, scenario_definitions, recommender
-  research/  ─ researcher (yfinance + Grok API統合)
-  [root]     ─ common, models, ticker_utils, health_check, return_estimate, value_trap
-  │
-  ├─ Markets (src/markets/) ─ japan/us/asean
-  ├─ Data (src/data/)
-  │    yahoo_client.py ─ 24h JSONキャッシュ
-  │    grok_client.py ─ Grok API (Xセンチメント分析)
-  │    graph_store.py ─ Neo4j ナレッジグラフ (dual-write)
-  │    history_store.py ─ 実行履歴の自動蓄積
-  ├─ Output (src/output/) ─ Markdown フォーマッタ
-  └─ Config (config/) ─ プリセット（15戦略）・取引所定義（60地域）
-```
-
-詳細は [CLAUDE.md](CLAUDE.md) を参照。
-
-## Neo4j ナレッジグラフ（オプション）
-
-スキル実行履歴を Neo4j に蓄積し、過去の分析・取引・リサーチを横断検索できる。
-
-Neo4j はこのリポジトリでは起動しない。利用する場合は Neo4j を別途用意し、`NEO4J_URI`、`NEO4J_USER`、`NEO4J_PASSWORD` を設定する。パスワードに既定値はない。
-
-```bash
-# スキーマ初期化 + 既存データインポート
-uv run python scripts/init_graph.py --rebuild
-```
-
-Neo4j 未接続でも全スキルが正常動作する（graceful degradation）。TEI ベクトル検索を利用する場合も、TEI サービスを別途用意して `TEI_URL` を設定する。
+Skills → Core（screening / portfolio / risk / health）→ Data（Yahoo Finance・ローカル履歴/メモ）→ Output（フォーマッター）。Yahoo Finance へのアクセスは `src/data/yahoo_client.py` を経由します。詳細は [docs/architecture.md](docs/architecture.md) と [docs/skill-catalog.md](docs/skill-catalog.md) を参照。
 
 ## テスト
 

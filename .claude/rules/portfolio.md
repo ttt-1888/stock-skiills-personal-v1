@@ -44,17 +44,6 @@ paths:
 - ヘルスチェック出力: `[小型]` バッジ付きシンボル + PF全体の小型株比率サマリー
 - 構造分析（analyze）: 規模別構成テーブル（大型/中型/小型/不明）+ size_hhi を追加（4軸化）
 
-## コミュニティ集中監視 (KIK-549)
-
-- `src/core/health_check.py`: `_compute_community_concentration()` でコミュニティ別の集中度を計測
-- Community HHI = Σ(コミュニティ別時価総額比率)²
-- 警告閾値（同一コミュニティにcount>=2銘柄が該当する場合のみ）:
-  - weight `>30%` → warning「コミュニティ集中やや高め」
-  - weight `>50%` → critical「実質的に分散できていない可能性」
-- ヘルスチェック出力: `⚠️ コミュニティ集中: 〇〇に △銘柄（%%）`
-- コミュニティ = 共起シグナル（Screen/Theme/Sector/News）に基づく銘柄クラスタ（KIK-547）
-- Neo4j未接続時: `community_concentration = None`（警告なし、graceful degradation）
-
 ## 株主還元率 (KIK-375)
 
 - `calculate_shareholder_return()`: 配当 + 自社株買い の総還元率を算出
@@ -66,7 +55,6 @@ paths:
 - 株式: yfinance の `targetHighPrice`/`targetMeanPrice`/`targetLowPrice` から期待リターン算出
 - ETF: 過去2年の月次リターンから CAGR を算出し ±1σ でシナリオ分岐（キャップ±30%）
 - ニュース: yfinance `ticker.news` で公式メディアニュースを取得
-- Xセンチメント: Grok API (`grok-4-1-fast-non-reasoning` + X Search)。`XAI_API_KEY` 未設定時スキップ
 
 ## リバランス (KIK-363)
 
@@ -75,7 +63,7 @@ paths:
 
 ## 入替提案ルール (KIK-450)
 
-PF 入替提案（EXIT 銘柄の乗り換え・代替候補の提示）を行う際は、**必ず `what-if` シミュレーションを実行してから提案する**。
+公開・テストデータで PF 入替提案を行う際は、**必ず `what-if` シミュレーションを実行してから提案する**。
 
 - **スワップ提案時**: `what-if --remove "<EXIT銘柄>:SHARES" --add "<代替>:SHARES:PRICE"` を実行し、HHI変化・資金収支・判定ラベルをユーザーに提示する
 - **追加提案のみの場合**: `what-if --add "<追加銘柄>:SHARES:PRICE"` を実行してから提案する
@@ -83,7 +71,9 @@ PF 入替提案（EXIT 銘柄の乗り換え・代替候補の提示）を行う
 - **単元株コスト制限**: 1単元コスト（株数 × 株価）が PF 総額の 20% を超える場合は「1単元 ¥XX 万はPF総額の YY% 相当のため高額です」と必ず明記する
 - `what-if` 実行に必要な株価が不明な場合は `yahoo_client.get_stock_info(symbol)["price"]` を取得してから計算する
 
-### 提案フロー（必須手順）
+実際の個人データについては上記プライバシー規則が優先され、AI/Skillは以下のフローを実行しない。
+
+### 公開・テストデータの提案フロー
 
 1. `health` で EXIT/注意銘柄を検出
 2. `/screen-stocks`（同セクター/リージョン）で代替候補を検索

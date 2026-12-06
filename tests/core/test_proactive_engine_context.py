@@ -104,13 +104,8 @@ class TestCheckContextTriggers:
         results = engine._check_context_triggers(long_context)
         assert len(results[0]["reason"]) < 200  # truncated at 60 chars of context
 
-    def test_context_integrated_in_get_suggestions(self, engine, monkeypatch):
+    def test_context_integrated_in_get_suggestions(self, engine):
         """Context triggers appear in get_suggestions output."""
-        # Stub out other trigger methods to isolate context triggers
-        monkeypatch.setattr(engine, "_check_time_triggers", lambda: [])
-        monkeypatch.setattr(engine, "_check_state_triggers", lambda s="": [])
-        monkeypatch.setattr(engine, "_check_contextual_triggers", lambda s="": [])
-
         results = engine.get_suggestions(context="決算発表あり")
         assert len(results) >= 1
         assert results[0]["title"] == "決算関連銘柄のフォローアップ"

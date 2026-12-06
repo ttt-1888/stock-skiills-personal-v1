@@ -222,7 +222,7 @@ def _load_annotations() -> dict[str, str]:
     if not ANNOTATIONS.exists():
         return {}
     result = {}
-    for line in ANNOTATIONS.read_text().splitlines():
+    for line in ANNOTATIONS.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -278,7 +278,7 @@ def generate_api_reference() -> str:
             rel_str = str(py_file.relative_to(ROOT))
 
             # Skip empty __init__.py (just re-exports)
-            source = py_file.read_text(errors="replace")
+            source = py_file.read_text(encoding="utf-8", errors="replace")
             api = extract_module_api(source, dotted)
 
             # Skip modules with no public API and no doc
@@ -338,7 +338,10 @@ def _list_modules_for_layer(layer_path: Path, annotations: dict) -> str:
 
     parts = []
     # Group by subpackage
-    subdirs = sorted([d for d in layer_path.iterdir() if d.is_dir() and not d.name.startswith("_")])
+    subdirs = sorted([
+        d for d in layer_path.iterdir()
+        if d.is_dir() and not d.name.startswith("_") and any(d.glob("*.py"))
+    ])
     standalone = sorted([f for f in layer_path.iterdir() if f.suffix == ".py" and f.name != "__init__.py" and not f.name.startswith("_")])
 
     # Subdirectories first
@@ -366,7 +369,7 @@ def _list_modules_for_layer(layer_path: Path, annotations: dict) -> str:
 
 def generate_architecture() -> str | None:
     """Generate Architecture section for CLAUDE.md. Returns None if no markers found."""
-    content = CLAUDE_MD.read_text()
+    content = CLAUDE_MD.read_text(encoding="utf-8")
     if BEGIN_ARCH not in content:
         return None
 
@@ -380,7 +383,7 @@ def generate_architecture() -> str | None:
     preset_count = 0
     if presets_file.exists():
         in_presets = False
-        for line in presets_file.read_text().splitlines():
+        for line in presets_file.read_text(encoding="utf-8").splitlines():
             if re.match(r"^presets:", line):
                 in_presets = True
                 continue
@@ -400,8 +403,8 @@ Data   (src/data/) — {data_mods}
 Output (src/output/) — {output_mods}
 
 Config: config/screening_presets.yaml ({preset_count} presets), config/exchanges.yaml (60+ regions)
-Rules:  .claude/rules/ (graph-context, intent-routing, workflow, development, screening, portfolio, testing)
-Docs:   docs/ (architecture, neo4j-schema, skill-catalog, api-reference, data-models)
+Rules:  .claude/rules/ (intent-routing, workflow, development, screening, portfolio, testing)
+Docs:   docs/ (architecture, skill-catalog, api-reference, data-models)
 ```"""
 
     # Replace between markers
@@ -413,7 +416,7 @@ Docs:   docs/ (architecture, neo4j-schema, skill-catalog, api-reference, data-mo
     new_content = pattern.sub(new_section, content)
 
     if new_content != content:
-        CLAUDE_MD.write_text(new_content)
+        CLAUDE_MD.write_text(new_content, encoding="utf-8")
         return "updated"
     return "unchanged"
 
@@ -440,14 +443,14 @@ def generate_test_count() -> str | None:
 
     count = int(m.group(1))
 
-    content = DEV_MD.read_text()
+    content = DEV_MD.read_text(encoding="utf-8")
     new_content = re.sub(
         r"約\d+テスト",
         f"約{count}テスト",
         content,
     )
     if new_content != content:
-        DEV_MD.write_text(new_content)
+        DEV_MD.write_text(new_content, encoding="utf-8")
         return f"updated to {count}"
     return f"unchanged ({count})"
 
@@ -458,7 +461,7 @@ def generate_test_count() -> str | None:
 
 def _parse_skill_frontmatter(skill_md: Path) -> dict:
     """Parse YAML frontmatter from SKILL.md."""
-    text = skill_md.read_text()
+    text = skill_md.read_text(encoding="utf-8")
     if not text.startswith("---"):
         return {}
     end = text.find("---", 3)
@@ -475,7 +478,7 @@ def _parse_skill_frontmatter(skill_md: Path) -> dict:
 
 def generate_skill_catalog() -> str | None:
     """Update Overview table in skill-catalog.md."""
-    content = SKILL_CATALOG.read_text()
+    content = SKILL_CATALOG.read_text(encoding="utf-8")
     if BEGIN_OVERVIEW not in content:
         return None
 
@@ -509,7 +512,7 @@ def generate_skill_catalog() -> str | None:
     new_content = pattern.sub(new_section, content)
 
     if new_content != content:
-        SKILL_CATALOG.write_text(new_content)
+        SKILL_CATALOG.write_text(new_content, encoding="utf-8")
         return "updated"
     return "unchanged"
 
@@ -528,7 +531,7 @@ def verify_data_models() -> tuple[bool, list[str]]:
     if not DATA_MODELS.exists():
         return False, ["docs/data-models.md not found"]
 
-    doc_text = DATA_MODELS.read_text()
+    doc_text = DATA_MODELS.read_text(encoding="utf-8")
     # Extract keys from markdown table rows: | `key` |
     doc_keys = set(re.findall(r"\|\s*`(\w+)`\s*\|", doc_text))
 
@@ -570,11 +573,11 @@ def check_staleness(quiet: bool = False) -> int:
     new_content = generate_api_reference()
     if not API_REF.exists():
         stale.append("api-reference.md: not found (run 'generate_docs.py api-reference')")
-    elif API_REF.read_text() != new_content:
+    elif API_REF.read_text(encoding="utf-8") != new_content:
         stale.append("api-reference.md: stale")
 
     # 2. architecture markers
-    content = CLAUDE_MD.read_text()
+    content = CLAUDE_MD.read_text(encoding="utf-8")
     if BEGIN_ARCH not in content:
         stale.append("CLAUDE.md: no architecture markers")
 
@@ -638,10 +641,10 @@ def run_all():
 def _write_if_changed(path: Path, content: str, label: str):
     """Write file only if content differs."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists() and path.read_text() == content:
+    if path.exists() and path.read_text(encoding="utf-8") == content:
         print(f"  {label}: unchanged")
     else:
-        path.write_text(content)
+        path.write_text(content, encoding="utf-8")
         print(f"  {label}: updated")
 
 

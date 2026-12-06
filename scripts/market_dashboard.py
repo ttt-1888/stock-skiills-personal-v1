@@ -4,8 +4,7 @@
 Usage:
     uv run python scripts/market_dashboard.py
 
-Uses yfinance only. No Grok API required.
-For qualitative analysis, use: /market-research market
+Uses Yahoo Finance data.
 """
 
 import sys

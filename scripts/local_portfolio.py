@@ -107,7 +107,7 @@ def _confirm_or_preview(lines: list[str], confirm: bool) -> bool:
 
 
 def _record_trade(save_position, **trade) -> tuple[dict, str]:
-    history_path = Path(save_trade(sync_external=False, **trade))
+    history_path = Path(save_trade(**trade))
     try:
         updated = save_position()
     except Exception as exc:

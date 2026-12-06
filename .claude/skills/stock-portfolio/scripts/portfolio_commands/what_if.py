@@ -9,7 +9,6 @@ from portfolio_commands import (
     format_what_if,
     parse_add_arg,
     parse_remove_arg,
-    print_removal_contexts,
     run_what_if_simulation,
     yahoo_client,
 )
@@ -41,11 +40,6 @@ def cmd_what_if(
     except ValueError as e:
         print(f"Error (--remove): {e}")
         sys.exit(1)
-
-    # KIK-470: Show context for removal candidates
-    if removals:
-        removal_symbols = [r["symbol"] for r in removals]
-        print_removal_contexts(removal_symbols)
 
     print("What-If シミュレーション実行中...\n")
 

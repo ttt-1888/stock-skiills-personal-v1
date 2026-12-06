@@ -6,7 +6,7 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 
-from scripts.common import try_import, HAS_HISTORY_STORE, HAS_GRAPH_QUERY as _HAS_GQ, HAS_GRAPH_STORE as _HAS_GS, print_context, print_suggestions
+from scripts.common import try_import, HAS_HISTORY_STORE
 from src.data.yahoo_client import get_stock_info, get_stock_detail
 from src.core.screening.indicators import calculate_value_score
 from src.core.common import is_etf
@@ -30,27 +30,6 @@ if HAS_VALUE_TRAP: _detect_value_trap = _vt["_detect_value_trap"]
 
 HAS_CONTRARIAN, _ct = try_import("src.core.screening.contrarian", "compute_contrarian_score")
 if HAS_CONTRARIAN: compute_contrarian_score = _ct["compute_contrarian_score"]
-
-HAS_GRAPH_QUERY = _HAS_GQ
-if HAS_GRAPH_QUERY:
-    from src.data.graph_query import get_prior_report
-
-HAS_INDUSTRY_CONTEXT = _HAS_GQ
-if HAS_INDUSTRY_CONTEXT:
-    from src.data.graph_query import get_industry_research_for_sector
-
-# KIK-487: Theme auto-tagging from industry
-HAS_GRAPH_STORE = _HAS_GS
-if HAS_GRAPH_STORE:
-    from src.data.graph_store import tag_theme
-
-HAS_THEME_LOOKUP, _tl = try_import("src.core.screening.query_builder", "infer_themes")
-if HAS_THEME_LOOKUP:
-    _infer_themes = _tl["infer_themes"]
-else:
-    def _infer_themes(industry: str) -> list[str]:
-        return []
-
 
 def _print_etf_report(symbol: str, data: dict):
     """ETF専用レポートを出力する (KIK-469)."""
@@ -131,9 +110,6 @@ def main():
 
     symbol = sys.argv[1]
 
-    # Context retrieval (KIK-465)
-    print_context(f"report {symbol}")
-
     data = get_stock_detail(symbol)
     if data is None:
         data = get_stock_info(symbol)
@@ -145,7 +121,6 @@ def main():
     # KIK-469: ETF auto-detection
     if is_etf(data):
         _print_etf_report(symbol, data)
-        print_suggestions(symbol=symbol, context_summary=f"ETFレポート生成: {symbol}")
         return
 
     thresholds = {"per_max": 15, "pbr_max": 1.0, "dividend_yield_min": 0.03, "roe_min": 0.08}
@@ -313,63 +288,11 @@ def main():
                     print(f"- {fy_str}総還元率 {rate*100:.2f}%")
                 print(f"- **安定度**: {stab_label}")
 
-    # KIK-433: Industry context from Neo4j (same-sector research)
-    _sector = data.get("sector") or ""
-    if HAS_INDUSTRY_CONTEXT and _sector:
-        try:
-            industry_ctx = get_industry_research_for_sector(_sector, days=30)
-        except Exception:
-            industry_ctx = []
-        if industry_ctx:
-            print()
-            print("## 業界コンテキスト（同セクター直近リサーチ）")
-            for ctx in industry_ctx[:3]:
-                target = ctx.get("target", "")
-                date_str = ctx.get("date", "")
-                summary = ctx.get("summary", "")
-                cats = ctx.get("catalysts", [])
-                growth = [c["text"] for c in cats if c.get("type") == "growth_driver"]
-                risks  = [c["text"] for c in cats if c.get("type") == "risk"]
-                print(f"\n### {target} ({date_str})")
-                if summary:
-                    print(summary[:200])
-                if growth:
-                    print("**追い風:** " + "、".join(growth[:3]))
-                if risks:
-                    print("**リスク:** " + "、".join(risks[:3]))
-
-    # KIK-406: Prior report comparison
-    if HAS_GRAPH_QUERY:
-        try:
-            prior = get_prior_report(symbol)
-            if prior and prior.get("score") is not None:
-                diff = score - prior["score"]
-                print()
-                print("## 前回レポートとの比較")
-                print(f"- 前回: {prior['date']} / スコア {prior['score']:.1f} / {prior.get('verdict', '-')}")
-                print(f"- 今回: スコア {score:.1f} / {verdict}")
-                print(f"- 変化: {diff:+.1f}pt")
-        except Exception:
-            pass
-
     if HAS_HISTORY:
         try:
             history_save_report(symbol, data, score, verdict)
         except Exception as e:
             print(f"Warning: 履歴保存失敗: {e}", file=sys.stderr)
-
-    # KIK-487: Auto-tag themes based on industry
-    if HAS_GRAPH_STORE:
-        _industry = data.get("industry") or ""
-        for _theme_key in _infer_themes(_industry):
-            try:
-                tag_theme(symbol, _theme_key)
-            except Exception:
-                pass
-
-    # Proactive suggestions (KIK-465)
-    print_suggestions(symbol=symbol, context_summary=f"レポート生成: {symbol}")
-
 
 if __name__ == "__main__":
     main()

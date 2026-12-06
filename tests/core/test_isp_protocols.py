@@ -3,8 +3,7 @@
 Verifies that:
 1. Each Protocol is well-formed (importable, usable as type hint).
 2. The existing yahoo_client module structurally satisfies the Protocols.
-3. The existing grok_client module structurally satisfies the Protocols.
-4. A minimal mock satisfying only ScreeningProvider works in QueryScreener.
+3. A minimal mock satisfying only ScreeningProvider works in QueryScreener.
 """
 
 from __future__ import annotations
@@ -25,12 +24,6 @@ from src.core.ports.market_data import (
     PriceHistoryProvider,
     ScreeningProvider,
     StockInfoProvider,
-)
-from src.core.ports.research import (
-    GrokAvailability,
-    ResearchSearcher,
-    TextSynthesizer,
-    TrendingSearcher,
 )
 
 
@@ -84,64 +77,6 @@ class _MinimalMacroDataProvider:
         return []
 
 
-class _MinimalResearchSearcher:
-    """Minimal object that satisfies ResearchSearcher."""
-
-    def search_stock_deep(
-        self, symbol: str, company_name: str = "", timeout: int = 30, context: str = ""
-    ) -> dict:
-        return {}
-
-    def search_x_sentiment(
-        self, symbol: str, company_name: str = "", timeout: int = 30, context: str = ""
-    ) -> dict:
-        return {}
-
-    def search_industry(
-        self, industry_or_theme: str, timeout: int = 30, context: str = ""
-    ) -> dict:
-        return {}
-
-    def search_market(
-        self, market_or_index: str, timeout: int = 30, context: str = ""
-    ) -> dict:
-        return {}
-
-    def search_business(
-        self, symbol: str, company_name: str = "", timeout: int = 60, context: str = ""
-    ) -> dict:
-        return {}
-
-
-class _MinimalTrendingSearcher:
-    """Minimal object that satisfies TrendingSearcher."""
-
-    def search_trending_stocks(
-        self, region: str = "japan", theme: Optional[str] = None, timeout: int = 60
-    ) -> dict:
-        return {}
-
-    def get_trending_themes(self, region: str = "global", timeout: int = 30) -> dict:
-        return {}
-
-
-class _MinimalTextSynthesizer:
-    """Minimal object that satisfies TextSynthesizer."""
-
-    def synthesize_text(self, prompt: str, timeout: int = 20) -> str:
-        return ""
-
-
-class _MinimalGrokAvailability:
-    """Minimal object that satisfies GrokAvailability."""
-
-    def is_available(self) -> bool:
-        return False
-
-    def get_error_status(self) -> dict:
-        return {"status": "not_configured", "status_code": None, "message": ""}
-
-
 # ---------------------------------------------------------------------------
 # Protocol well-formedness tests
 # ---------------------------------------------------------------------------
@@ -160,18 +95,6 @@ class TestProtocolsAreImportable:
 
     def test_macro_data_provider_importable(self):
         assert MacroDataProvider is not None
-
-    def test_research_searcher_importable(self):
-        assert ResearchSearcher is not None
-
-    def test_trending_searcher_importable(self):
-        assert TrendingSearcher is not None
-
-    def test_text_synthesizer_importable(self):
-        assert TextSynthesizer is not None
-
-    def test_grok_availability_importable(self):
-        assert GrokAvailability is not None
 
 
 # ---------------------------------------------------------------------------
@@ -197,22 +120,6 @@ class TestMinimalImplementationsSatisfyProtocols:
         obj = _MinimalMacroDataProvider()
         assert isinstance(obj, MacroDataProvider)
 
-    def test_minimal_research_searcher_satisfies_protocol(self):
-        obj = _MinimalResearchSearcher()
-        assert isinstance(obj, ResearchSearcher)
-
-    def test_minimal_trending_searcher_satisfies_protocol(self):
-        obj = _MinimalTrendingSearcher()
-        assert isinstance(obj, TrendingSearcher)
-
-    def test_minimal_text_synthesizer_satisfies_protocol(self):
-        obj = _MinimalTextSynthesizer()
-        assert isinstance(obj, TextSynthesizer)
-
-    def test_minimal_grok_availability_satisfies_protocol(self):
-        obj = _MinimalGrokAvailability()
-        assert isinstance(obj, GrokAvailability)
-
 
 # ---------------------------------------------------------------------------
 # Protocol violation: missing method does NOT satisfy Protocol
@@ -236,15 +143,6 @@ class TestProtocolViolations:
 
         obj = _PartialStockInfo()
         assert not isinstance(obj, StockInfoProvider)
-
-    def test_object_missing_search_stock_deep_does_not_satisfy_research_searcher(self):
-        class _PartialResearch:
-            def search_x_sentiment(self, symbol, **kw):
-                return {}
-            # Missing: search_stock_deep, search_industry, search_market, search_business
-
-        obj = _PartialResearch()
-        assert not isinstance(obj, ResearchSearcher)
 
 
 # ---------------------------------------------------------------------------
@@ -286,53 +184,6 @@ class TestYahooClientSatisfiesProtocols:
         assert callable(self.yahoo_client.get_price_history)
         assert callable(self.yahoo_client.get_stock_news)
         assert callable(self.yahoo_client.get_macro_indicators)
-
-
-# ---------------------------------------------------------------------------
-# Structural compatibility: grok_client module satisfies Protocols
-# ---------------------------------------------------------------------------
-
-class TestGrokClientSatisfiesProtocols:
-    """Verify that the real grok_client module satisfies all Protocols."""
-
-    def setup_method(self):
-        from src.data import grok_client
-        self.grok_client = grok_client
-
-    def test_grok_client_satisfies_research_searcher(self):
-        """grok_client has all five research search functions."""
-        assert hasattr(self.grok_client, "search_stock_deep")
-        assert hasattr(self.grok_client, "search_x_sentiment")
-        assert hasattr(self.grok_client, "search_industry")
-        assert hasattr(self.grok_client, "search_market")
-        assert hasattr(self.grok_client, "search_business")
-
-    def test_grok_client_satisfies_trending_searcher(self):
-        """grok_client has search_trending_stocks and get_trending_themes."""
-        assert hasattr(self.grok_client, "search_trending_stocks")
-        assert hasattr(self.grok_client, "get_trending_themes")
-
-    def test_grok_client_satisfies_text_synthesizer(self):
-        """grok_client has synthesize_text."""
-        assert hasattr(self.grok_client, "synthesize_text")
-
-    def test_grok_client_satisfies_grok_availability(self):
-        """grok_client has is_available and get_error_status."""
-        assert hasattr(self.grok_client, "is_available")
-        assert hasattr(self.grok_client, "get_error_status")
-
-    def test_grok_client_functions_are_callable(self):
-        """All Protocol methods are callable on grok_client."""
-        assert callable(self.grok_client.search_stock_deep)
-        assert callable(self.grok_client.search_x_sentiment)
-        assert callable(self.grok_client.search_industry)
-        assert callable(self.grok_client.search_market)
-        assert callable(self.grok_client.search_business)
-        assert callable(self.grok_client.search_trending_stocks)
-        assert callable(self.grok_client.get_trending_themes)
-        assert callable(self.grok_client.synthesize_text)
-        assert callable(self.grok_client.is_available)
-        assert callable(self.grok_client.get_error_status)
 
 
 # ---------------------------------------------------------------------------
@@ -390,10 +241,6 @@ class TestPortsPackageExports:
             "ScreeningProvider",
             "PriceHistoryProvider",
             "MacroDataProvider",
-            "ResearchSearcher",
-            "TrendingSearcher",
-            "TextSynthesizer",
-            "GrokAvailability",
         ]
         for name in expected:
             assert hasattr(ports, name), f"src.core.ports missing: {name}"

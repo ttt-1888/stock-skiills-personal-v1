@@ -5,14 +5,12 @@ from datetime import date, datetime
 from src.data.history._helpers import (
     _history_dir,
     _write_json_atomic,
-    _dual_write_graph,
 )
 
 
 def save_health(
     health_data: dict,
     base_dir: str = "data/history",
-    sync_external: bool = False,
 ) -> str:
     """Save health check results to JSON.
 
@@ -53,20 +51,5 @@ def save_health(
     d = _history_dir("health", base_dir)
     path = d / filename
     _write_json_atomic(path, payload)
-
-    if not sync_external:
-        return str(path.resolve())
-
-    symbols = [p.get("symbol") for p in health_data.get("positions", []) if p.get("symbol")]
-
-    def _graph_write(sem_summary, emb):
-        from src.data.graph_store import merge_health
-        merge_health(today, summary, symbols,
-                     semantic_summary=sem_summary, embedding=emb)
-
-    _dual_write_graph(
-        _graph_write, "health",
-        dict(date=today, summary=summary),
-    )
 
     return str(path.resolve())

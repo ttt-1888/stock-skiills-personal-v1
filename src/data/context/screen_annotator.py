@@ -29,7 +29,7 @@ _WATCH_KEYWORDS = {"見送り", "ステイ", "待ち", "様子見"}
 
 
 # ---------------------------------------------------------------------------
-# Data retrieval (Neo4j → JSON fallback)
+# Data retrieval (local JSON)
 # ---------------------------------------------------------------------------
 
 
@@ -40,16 +40,6 @@ def get_recent_sells(days: int = 90) -> dict[str, str]:
     """
     cutoff = (date.today() - timedelta(days=days)).isoformat()
 
-    # Try Neo4j first
-    try:
-        from src.data.graph_query import get_recent_sells_batch
-        result = get_recent_sells_batch(cutoff)
-        if result:
-            return result
-    except Exception:
-        pass
-
-    # Fallback: scan trade history JSON files
     return _load_sells_from_json(cutoff)
 
 
@@ -72,7 +62,7 @@ def _load_sells_from_json(cutoff: str) -> dict[str, str]:
                     existing = sells.get(sym, "")
                     if sym and rec["date"] > existing:
                         sells[sym] = rec["date"]
-        except (json.JSONDecodeError, OSError):
+        except json.JSONDecodeError:
             continue
     return sells
 
@@ -83,23 +73,13 @@ def get_notes_for_symbols(
 ) -> dict[str, list[dict]]:
     """Get notes for symbols. Returns {symbol: [{type, content, date}]}.
 
-    Falls back to note_manager JSON files when Neo4j is unavailable.
+    Reads local note_manager JSON files.
     """
     if not symbols:
         return {}
 
     target_types = note_types or ["concern", "lesson", "observation"]
 
-    # Try Neo4j first
-    try:
-        from src.data.graph_query import get_notes_for_symbols_batch
-        result = get_notes_for_symbols_batch(symbols, target_types)
-        if result:
-            return result
-    except Exception:
-        pass
-
-    # Fallback: note_manager JSON
     return _load_notes_from_json(symbols, target_types)
 
 
@@ -108,10 +88,7 @@ def _load_notes_from_json(
     note_types: list[str],
 ) -> dict[str, list[dict]]:
     """Load notes from JSON files via note_manager."""
-    try:
-        from src.data.note_manager import load_notes
-    except ImportError:
-        return {}
+    from src.data.note_manager import load_notes
 
     out: dict[str, list[dict]] = {}
     all_notes = load_notes()
@@ -203,15 +180,8 @@ def annotate_results(
         return results, 0
 
     # Batch fetch sell history and notes
-    try:
-        sells = get_recent_sells(days=sell_lookback_days)
-    except Exception:
-        sells = {}
-
-    try:
-        notes = get_notes_for_symbols(symbols)
-    except Exception:
-        notes = {}
+    sells = get_recent_sells(days=sell_lookback_days)
+    notes = get_notes_for_symbols(symbols)
 
     annotated = []
     excluded = 0

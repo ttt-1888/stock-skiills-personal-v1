@@ -327,7 +327,7 @@ class TestEstimateStockReturn:
             "recommendation_mean": 2.0,
             "forward_per": 22.0,
         }
-        result = estimate_stock_return("AAPL", detail, news=[], x_sentiment=None)
+        result = estimate_stock_return("AAPL", detail, news=[])
         assert result["symbol"] == "AAPL"
         assert result["method"] == "analyst"
         assert result["base"] is not None
@@ -344,11 +344,11 @@ class TestEstimateStockReturn:
             "price_history": prices,
             "dividend_yield": 0.02,
         }
-        result = estimate_stock_return("GLDM", detail, news=[], x_sentiment=None)
+        result = estimate_stock_return("GLDM", detail, news=[])
         assert result["method"] == "historical"
 
-    def test_news_and_sentiment_passthrough(self):
-        """News and sentiment data are passed through."""
+    def test_news_passthrough(self):
+        """Market news is passed through without sentiment enrichment."""
         detail = {
             "price": 100.0,
             "name": "Test",
@@ -357,10 +357,9 @@ class TestEstimateStockReturn:
             "target_mean_price": 120.0,
         }
         news = [{"title": "Good news", "publisher": "Reuters"}]
-        sentiment = {"positive": ["Strong growth"], "negative": [], "sentiment_score": 0.8}
-        result = estimate_stock_return("TEST", detail, news=news, x_sentiment=sentiment)
+        result = estimate_stock_return("TEST", detail, news=news)
         assert len(result["news"]) == 1
-        assert result["x_sentiment"]["sentiment_score"] == 0.8
+        assert result["x_sentiment"] is None
 
 
 # ---------------------------------------------------------------------------
@@ -422,9 +421,7 @@ class TestEstimatePortfolioReturn:
         mock_client.get_stock_detail.side_effect = mock_get_detail
         mock_client.get_stock_news.return_value = []
 
-        # Patch grok_client import inside estimate_portfolio_return
-        with patch.dict("sys.modules", {"src.data.grok_client": MagicMock(is_available=lambda: False)}):
-            result = estimate_portfolio_return("/fake/path.csv", mock_client)
+        result = estimate_portfolio_return("/fake/path.csv", mock_client)
 
         assert len(result["positions"]) == 2
         assert result["portfolio"]["base"] is not None
@@ -452,8 +449,7 @@ class TestEstimatePortfolioReturn:
         mock_infer.return_value = "JPY"
         mock_client = MagicMock()
         mock_client.get_stock_detail.return_value = None
-        with patch("src.data.grok_client.is_available", return_value=False):
-            result = estimate_portfolio_return("/fake/path.csv", mock_client)
+        result = estimate_portfolio_return("/fake/path.csv", mock_client)
         assert len(result["positions"]) == 1
         assert result["positions"][0]["method"] == "no_data"
         assert result["positions"][0]["base"] is None
@@ -470,8 +466,7 @@ class TestEstimatePortfolioReturn:
         mock_infer.return_value = "JPY"
         mock_client = MagicMock()
         mock_client.get_stock_detail.return_value = {"price": None, "name": "Test"}
-        with patch("src.data.grok_client.is_available", return_value=False):
-            result = estimate_portfolio_return("/fake/path.csv", mock_client)
+        result = estimate_portfolio_return("/fake/path.csv", mock_client)
         assert len(result["positions"]) == 1
         assert result["positions"][0]["method"] == "no_data"
         assert result["positions"][0]["base"] is None
@@ -479,8 +474,8 @@ class TestEstimatePortfolioReturn:
     @patch("src.core.portfolio.portfolio_manager._infer_currency")
     @patch("src.core.portfolio.fx_utils.get_fx_rates")
     @patch("src.core.portfolio.portfolio_manager.load_portfolio")
-    def test_forecast_never_calls_grok(self, mock_load, mock_fx, mock_infer):
-        """Forecast should never call Grok API (KIK-369)."""
+    def test_forecast_uses_only_market_data(self, mock_load, mock_fx, mock_infer):
+        """A sector must not trigger graph or Grok lookups."""
         mock_load.return_value = [
             {"symbol": "AAPL", "shares": 10, "cost_price": 150.0, "cost_currency": "USD"},
         ]
@@ -488,19 +483,34 @@ class TestEstimatePortfolioReturn:
         mock_infer.return_value = "USD"
         mock_client = MagicMock()
         mock_client.get_stock_detail.return_value = {
-            "price": 200.0, "target_mean_price": 250.0,
+            "price": 200.0, "sector": "Technology", "target_mean_price": 250.0,
             "target_high_price": 280.0, "target_low_price": 220.0,
             "dividend_yield": 0.01, "number_of_analyst_opinions": 30,
             "recommendation_mean": 2.0, "forward_per": 25.0,
         }
         mock_client.get_stock_news.return_value = []
 
-        mock_grok = MagicMock()
-        with patch.dict("sys.modules", {"src.data.grok_client": mock_grok}):
+        import builtins
+
+        original_import = builtins.__import__
+        integration_imports = []
+
+        def guarded_import(name, *args, **kwargs):
+            if name.startswith(("src.data.graph_query", "src.data.graph_store", "src.data.grok_client")):
+                integration_imports.append(name)
+                raise ImportError(name)
+            return original_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", side_effect=guarded_import):
             result = estimate_portfolio_return("/fake/path.csv", mock_client)
 
-        mock_grok.search_x_sentiment.assert_not_called()
-        assert result["positions"][0]["x_sentiment"] is None
+        position = result["positions"][0]
+        assert integration_imports == []
+        assert position["x_sentiment"] is None
+        assert "catalyst_adjustment" not in position
+        assert position["optimistic"] == pytest.approx(0.41)
+        assert position["base"] == pytest.approx(0.26)
+        assert position["pessimistic"] == pytest.approx(0.11)
 
     @patch("src.core.portfolio.portfolio_manager._infer_currency")
     @patch("src.core.portfolio.fx_utils.get_fx_rates")
@@ -523,8 +533,7 @@ class TestEstimatePortfolioReturn:
         }
         mock_client.get_stock_news.return_value = []
 
-        with patch.dict("sys.modules", {"src.data.grok_client": MagicMock(is_available=lambda: False)}):
-            result = estimate_portfolio_return("/fake/path.csv", mock_client)
+        result = estimate_portfolio_return("/fake/path.csv", mock_client)
 
         assert len(result["positions"]) == 2
         cash_pos = result["positions"][0]
@@ -539,89 +548,3 @@ class TestEstimatePortfolioReturn:
         detail_calls = [c[0][0] for c in mock_client.get_stock_detail.call_args_list]
         assert "JPY.CASH" not in detail_calls
         assert "AAPL" in detail_calls
-
-
-# ---------------------------------------------------------------------------
-# Industry catalyst adjustment (KIK-433)
-# ---------------------------------------------------------------------------
-
-class TestCatalystAdjustment:
-    """Tests for estimate_stock_return() catalyst adjustment logic."""
-
-    def _make_detail(self):
-        return {
-            "price": 100.0,
-            "target_high_price": 130.0,
-            "target_mean_price": 110.0,
-            "target_low_price": 80.0,
-            "dividend_yield": 0.02,
-            "number_of_analyst_opinions": 15,
-            "recommendation_mean": 2.0,
-            "forward_per": 20.0,
-            "sector": "Technology",
-        }
-
-    def test_optimistic_boosted_by_catalysts(self):
-        """3 positive catalysts → optimistic += 3 * 0.017 = 0.051."""
-        detail = self._make_detail()
-        # Base optimistic: (130-100)/100 + 0.02 = 0.32
-        base_result = estimate_stock_return("TEST", detail)
-        base_optimistic = base_result["optimistic"]
-
-        catalysts = {"count_positive": 3, "count_negative": 0, "positive": [], "negative": []}
-        result = estimate_stock_return("TEST", detail, industry_catalysts=catalysts)
-        expected = round(base_optimistic + 3 * 0.017, 4)
-        assert abs(result["optimistic"] - expected) < 0.0001
-
-    def test_pessimistic_lowered_by_catalysts(self):
-        """2 negative catalysts → pessimistic -= 2 * 0.017 = 0.034."""
-        detail = self._make_detail()
-        base_result = estimate_stock_return("TEST", detail)
-        base_pessimistic = base_result["pessimistic"]
-
-        catalysts = {"count_positive": 0, "count_negative": 2, "positive": [], "negative": []}
-        result = estimate_stock_return("TEST", detail, industry_catalysts=catalysts)
-        expected = round(base_pessimistic - 2 * 0.017, 4)
-        assert abs(result["pessimistic"] - expected) < 0.0001
-
-    def test_cap_at_10pct_positive(self):
-        """10 positive catalysts → bonus capped at 0.10."""
-        detail = self._make_detail()
-        catalysts = {"count_positive": 10, "count_negative": 0, "positive": [], "negative": []}
-        result = estimate_stock_return("TEST", detail, industry_catalysts=catalysts)
-        base_result = estimate_stock_return("TEST", detail)
-        expected = round(base_result["optimistic"] + 0.10, 4)
-        assert abs(result["optimistic"] - expected) < 0.0001
-
-    def test_cap_at_10pct_negative(self):
-        """10 negative catalysts → penalty capped at 0.10."""
-        detail = self._make_detail()
-        catalysts = {"count_positive": 0, "count_negative": 10, "positive": [], "negative": []}
-        result = estimate_stock_return("TEST", detail, industry_catalysts=catalysts)
-        base_result = estimate_stock_return("TEST", detail)
-        expected = round(base_result["pessimistic"] - 0.10, 4)
-        assert abs(result["pessimistic"] - expected) < 0.0001
-
-    def test_no_adjustment_without_catalysts(self):
-        """industry_catalysts=None → no change to estimates."""
-        detail = self._make_detail()
-        base_result = estimate_stock_return("TEST", detail)
-        result = estimate_stock_return("TEST", detail, industry_catalysts=None)
-        assert result["optimistic"] == base_result["optimistic"]
-        assert result["pessimistic"] == base_result["pessimistic"]
-        assert result["base"] == base_result["base"]
-
-    def test_catalyst_adjustment_key_in_result(self):
-        """Result always contains catalyst_adjustment key."""
-        detail = self._make_detail()
-        result = estimate_stock_return("TEST", detail)
-        assert "catalyst_adjustment" in result
-        assert result["catalyst_adjustment"] == 0.0
-
-    def test_catalyst_adjustment_value_set(self):
-        """catalyst_adjustment reflects net bonus - penalty."""
-        detail = self._make_detail()
-        catalysts = {"count_positive": 3, "count_negative": 1, "positive": [], "negative": []}
-        result = estimate_stock_return("TEST", detail, industry_catalysts=catalysts)
-        expected_adj = round(min(3 * 0.017, 0.10) - min(1 * 0.017, 0.10), 4)
-        assert abs(result["catalyst_adjustment"] - expected_adj) < 0.0001
