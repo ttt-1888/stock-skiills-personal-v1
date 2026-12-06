@@ -54,9 +54,9 @@ uv add --dev <package>
 ### レイヤー概要
 <!-- BEGIN AUTO-GENERATED ARCHITECTURE -->
 ```
-Skills (.claude/skills/*/SKILL.md → scripts/*.py) — 8スキル
-Core   (src/core/) — health/, portfolio/, ports/, risk/, screening/, action_item_bridge, action_item_detector, common, health_check, health_etf, health_labels, market_dashboard, models, proactive_engine, return_estimate, ticker_utils, value_trap
-Data   (src/data/) — context/, history/, research/, yahoo_client/, lesson_community, lesson_conflict, note_manager, private_storage, user_profile
+Skills (.claude/skills/*/SKILL.md → scripts/*.py) — 7スキル
+Core   (src/core/) — health/, portfolio/, ports/, risk/, screening/, common, health_check, health_etf, health_labels, market_dashboard, models, return_estimate, ticker_utils, value_trap
+Data   (src/data/) — context/, history/, research/, yahoo_client/, lesson_community, lesson_conflict, note_manager, private_storage
 Output (src/output/) — adjust_formatter, analyze_formatter, forecast_formatter, formatter, health_formatter, portfolio_formatter, rebalance_formatter, research_formatter, review_formatter, simulate_formatter, stress_formatter
 
 Config: config/screening_presets.yaml (15 presets), config/exchanges.yaml (60+ regions)
@@ -65,7 +65,7 @@ Docs:   docs/ (architecture, skill-catalog, api-reference, data-models)
 ```
 <!-- END AUTO-GENERATED ARCHITECTURE -->
 
-深掘りリサーチおよび知識グラフ・自動コンテキスト注入は終了。履歴はローカル JSON。実際の保有・取引・損益・投資メモはAI/Skillで扱わず、ユーザー自身がローカル操作し、結果をチャットに貼らない。Yahoo Finance に公開銘柄コードが送られることを明示する。
+旧Grok連携、知識グラフ検索、自動コンテキスト注入は終了。出典付きの公開情報調査は `/market-research` で行い、調査データはリポジトリ外のローカルDBに保存する。実際の保有・取引・損益・投資メモはAI/Skillで扱わず、ユーザー自身がローカル操作し、結果をチャットに貼らない。Yahoo Finance に公開銘柄コードが送られることを明示する。
 
 ## Post-Implementation Rule
 

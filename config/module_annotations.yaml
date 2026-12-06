@@ -7,7 +7,6 @@ src/core/health_check.py: "KIK-469: ETF対応+PF統合"
 src/core/health_etf.py: "KIK-469/512: ETFヘルスチェック"
 src/core/health_labels.py: "KIK-371/512: 長期適性ラベル生成"
 src/core/return_estimate.py: "KIK-469 P2: volatility+is_etf"
-src/core/action_item_detector.py: "KIK-472: アクションアイテム検出"
 src/core/value_trap.py: "KIK-381"
 src/core/ticker_utils.py: "KIK-449"
 
@@ -39,7 +38,7 @@ src/core/risk/scenario_analysis.py: "KIK-354"
 src/data/yahoo_client/__init__.py: "KIK-449: submodule分割, KIK-469: ETFフィールド"
 src/data/note_manager.py: "KIK-473: journal type + auto symbol detection"
 src/data/history/__init__.py: "KIK-512/517: 履歴ストアパッケージ"
-src/data/context/__init__.py: "KIK-517: コンテキストモジュール集約"
+src/data/context/__init__.py: "KIK-596: 制約抽出パッケージ"
 
 # --- Output layer ---
 src/output/health_formatter.py: "KIK-469 P2: stock/ETFテーブル分離"

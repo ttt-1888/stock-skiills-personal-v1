@@ -11,18 +11,6 @@ Centralised threshold loader (KIK-446).
 - `get_thresholds() -> dict` — Return the full thresholds dict, loading from disk on first call.
 - `th(section: str, key: str, default)` — Look up *section.key* in thresholds, returning *default* on miss.
 
-### src.core.action_item_bridge
-
-Detect action items for local display without persistent graph storage.
-
-- `process_action_items(suggestions: list[dict], health_data: dict | None=None, context: dict | None=None) -> list[dict]` — Detect and deduplicate action items within the supplied inputs.
-
-### src.core.action_item_detector
-
-Action item detector for proactive suggestions (KIK-472, KIK-489).
-
-- `detect_action_items(suggestions: list[dict], health_data: dict | None=None, context: dict | None=None) -> list[dict]` — Convert proactive suggestions into structured action items.
-
 ### src.core.common
 
 Shared utility functions used across multiple core modules.
@@ -394,18 +382,6 @@ Storage for investment notes (thesis, concern, lesson, etc.).
 - `save_note(symbol: str, note_type: str, content: str, *, category: str='stock', base_dir: str='data/notes') -> str` — Save an investment note. Returns absolute path of saved file.
 - `list_notes(symbol: str | None=None, note_type: str | None=None, category: str | None=None, base_dir: str='data/notes') -> list[dict]` — Return notes matching the given filters.
 
-### src.core.proactive_engine
-
-Local, rule-based follow-up suggestions from execution results.
-
-- `get_suggestions(context: str='', symbol: str='', sector: str='') -> list[dict]` — Return local context-based suggestions.
-- `format_suggestions(suggestions: list[dict]) -> str` — Format suggestion list as markdown for display after skill output.
-
-#### class ProactiveEngine
-Generate follow-up suggestions without external services.
-
-- `get_suggestions(context: str='', symbol: str='', sector: str='') -> list[dict]` — Return suggestions based on the provided execution context.
-
 ### src.core.return_estimate
 
 Portfolio return estimation with 3 scenarios (KIK-359).
@@ -658,11 +634,6 @@ Value trap detection (extracted from health_check.py, KIK-392).
 
 ## Data Layer
 
-### src.data.context.auto_context
-
-Local investment-lesson selection and formatting helpers.
-
-
 ### src.data.context.constraint_extractor
 
 Constraint extraction from investment lessons for plan-check flow (KIK-596).
@@ -670,31 +641,6 @@ Constraint extraction from investment lessons for plan-check flow (KIK-596).
 - `classify_action_type(user_query: str) -> str` — Classify user query into an action type.
 - `extract_constraints(user_query: str, max_constraints: int=5) -> dict` — Extract constraints from investment lessons for the given user query.
 - `format_constraints_markdown(result: dict) -> str` — Format constraint extraction result as markdown.
-
-### src.data.context.context_formatter
-
-Markdown formatting for graph context output (KIK-411/427/428).
-
-
-### src.data.context.freshness
-
-Freshness label and threshold logic for graph context (KIK-427/428).
-
-- `freshness_label(date_str: str) -> str` — Return freshness label for a date string.
-- `freshness_action(label: str) -> str` — Return recommended action for a freshness label.
-
-### src.data.context.screen_annotator
-
-Screen result annotator -- enrich screening results with sell/note context (KIK-418/419).
-
-- `get_recent_sells(days: int=90) -> dict[str, str]` — Get symbols sold within the last *days*.
-- `get_notes_for_symbols(symbols: list[str], note_types: Optional[list[str]]=None) -> dict[str, list[dict]]` — Get notes for symbols. Returns {symbol: [{type, content, date}]}.
-- `annotate_results(results: list[dict], sell_lookback_days: int=90) -> tuple[list[dict], int]` — Annotate screening results with sell history and note markers.
-
-### src.data.context.skill_recommender
-
-Graph-state analysis and skill recommendation (KIK-411/414).
-
 
 ### src.data.history._helpers
 
@@ -818,18 +764,6 @@ Validation for structured market-research handoffs.
 - `validate_discovery(payload)` — Validate a discovery result, including zero-result searches.
 - `validate_report(payload)` — Validate a deep-dive or numeric report payload.
 
-### src.data.user_profile
-
-User profile settings loader (KIK-599).
-
-- `get_profile() -> dict` — Load user profile. Returns defaults if file missing.
-- `get_fee(region: str, amount_local: float, is_sell: bool=False) -> dict` — Calculate trading fee for a region and amount.
-- `get_tax_cost(gain_jpy: float) -> dict` — Calculate tax on capital gains.
-- `get_broker_info() -> dict` — Get broker name and account type.
-- `needs_tax_filing() -> bool` — Check if tax filing is required.
-- `get_screening_regions() -> dict` — Get preferred and excluded regions for screening.
-- `reset_cache()` — Clear cached profile (for testing).
-
 ### src.data.yahoo_client._cache
 
 Cache helpers for yahoo_client (KIK-449).
@@ -894,7 +828,7 @@ Shared formatting helpers used across all output formatters (KIK-394).
 - `fmt_float(value: Optional[float], decimals: int=2) -> str` — Format a float with the given decimal places, or '-' if None.
 - `fmt_pct_sign(value: Optional[float]) -> str` — Format a decimal ratio as a signed percentage (e.g. -0.12 -> '-12.00%').
 - `fmt_float_sign(value: Optional[float], decimals: int=2) -> str` — Format a float with sign and given decimal places.
-- `build_label(row: dict) -> str` — Build stock label with annotation markers (KIK-418/419).
+- `build_label(row: dict) -> str` — Build stock label from its symbol and optional name.
 - `hhi_bar(hhi: float, width: int=10) -> str` — Render a simple text bar for HHI value (0-1 scale).
 - `render_screening_table(results: list[dict], columns: list[tuple], empty_msg: str='該当銘柄なし', legends: list[str] | None=None) -> str` — Render a screening result table in Markdown (KIK-575).
 
@@ -932,7 +866,6 @@ Output formatters for screening results (KIK-575: unified renderer).
 - `format_growth_markdown(results: list[dict]) -> str` — Format growth screening results.
 - `format_alpha_markdown(results: list[dict]) -> str` — Format alpha signal screening results (2-axis scoring).
 - `format_shareholder_return_markdown(results: list[dict]) -> str` — Format shareholder-return screening results.
-- `format_trending_markdown(results: list[dict], market_context: str='') -> str` — Format trending stock screening results.
 - `format_contrarian_markdown(results: list[dict]) -> str` — Format contrarian screening results (3-axis scoring).
 - `format_momentum_markdown(results: list[dict]) -> str` — Format momentum/surge screening results.
 

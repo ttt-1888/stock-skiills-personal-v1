@@ -67,17 +67,10 @@ def fmt_float_sign(value: Optional[float], decimals: int = 2) -> str:
 
 
 def build_label(row: dict) -> str:
-    """Build stock label with annotation markers (KIK-418/419).
-
-    Combines symbol + name + any note markers from screen_annotator.
-    """
+    """Build stock label from its symbol and optional name."""
     symbol = row.get("symbol", "-")
     name = row.get("name") or ""
-    label = f"{symbol} {name}".strip() if name else symbol
-    markers = row.get("_note_markers", "")
-    if markers:
-        label = f"{label} {markers}"
-    return label
+    return f"{symbol} {name}".strip() if name else symbol
 
 
 def hhi_bar(hhi: float, width: int = 10) -> str:
@@ -137,25 +130,4 @@ def render_screening_table(
         lines.append("")
         lines.extend(legends)
 
-    # Annotation footer
-    _append_annotation_footer(lines, results)
-
     return "\n".join(lines)
-
-
-def _append_annotation_footer(lines: list[str], results: list[dict]) -> None:
-    """Append note annotation legend if any results have markers."""
-    has_markers = any(r.get("_note_markers") for r in results)
-    if not has_markers:
-        return
-    lines.append("")
-    lines.append("**マーカー凡例**: ⚠️=懸念メモあり / 📝=学びメモあり / 👀=様子見")
-    noted = [
-        (r.get("symbol", "?"), r.get("_note_summary", ""))
-        for r in results if r.get("_note_summary")
-    ]
-    if noted:
-        lines.append("")
-        lines.append("**メモ詳細**:")
-        for sym, summary in noted:
-            lines.append(f"- **{sym}**: {summary}")

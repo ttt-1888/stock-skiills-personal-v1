@@ -1,7 +1,7 @@
 """Unified lesson conflict detection engine (KIK-570).
 
-Extracted from note_manager.py and auto_context.py to ensure
-consistent conflict detection across save-time and display-time.
+Extracted from note_manager.py to share lesson conflict detection
+between note saving and constraint extraction.
 
 Handles:
 - CJK tokenization (Japanese text without spaces)

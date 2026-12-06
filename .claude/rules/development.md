@@ -19,7 +19,7 @@
 
 ## テスト
 
-- `uv run python -m pytest tests/ -q` で全テスト実行（約2397テスト、~20秒）
+- `uv run python -m pytest tests/ -q` で全テスト実行（約2174テスト、~20秒）
 - `tests/conftest.py` に共通フィクスチャ: `stock_info_data`, `stock_detail_data`, `price_history_df`, `mock_yahoo_client`
 - `tests/fixtures/` に JSON/CSV テストデータ（Toyota 7203.T ベース）
 - `mock_yahoo_client` は monkeypatch で yahoo_client モジュール関数をモック
@@ -95,7 +95,7 @@ uv run python scripts/generate_docs.py check --quiet  # 陳腐化チェック（
 ## gitignore 対象
 
 - `data/cache/` — 銘柄ごと JSON キャッシュ（TTL 24時間）
-- `data/watchlists/` — ウォッチリストデータ
+- `data/watchlists/` — 旧単純ウォッチリストのローカルデータ（未移行・未削除）
 - `data/screening_results/` — スクリーニング結果
 - `data/notes/` — 投資メモデータ
 - ポートフォリオデータ: `.claude/skills/stock-portfolio/data/portfolio.csv`

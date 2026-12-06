@@ -16,7 +16,6 @@
 | stock-portfolio | ポートフォリオ管理。保有銘柄の一覧表示・売買記録・構造分析。ストレステストの入力データ基盤。 |
 | stock-report | 個別銘柄・ETFの詳細レポート。ティッカーシンボルを指定して財務分析レポートを生成する。個別株はバリュエーション・割安度判定・株主還元率を表示。ETFは経... |
 | stress-test | ポートフォリオのストレステスト。保有銘柄リストを受け取り、ショック感応度・シナリオ分析・因果連鎖を通じてPFの弱点を特定する。 |
-| watchlist | ウォッチリストの管理。銘柄の追加・削除・一覧表示。 |
 <!-- END AUTO-GENERATED OVERVIEW -->
 
 ---
@@ -88,33 +87,7 @@ uv run python .claude/skills/stock-report/scripts/generate_report.py AAPL
 
 ---
 
-## 4. watchlist
-
-ウォッチリストの CRUD 管理。
-
-調査レポートに紐づく商品ID・状態履歴は `/market-research` で管理します。このスキルは従来の単純な銘柄リスト用です。
-
-**Script**: `.claude/skills/watchlist/scripts/manage_watchlist.py`
-
-**Subcommands**:
-- `list [--name NAME]`: 一覧表示
-- `add --name NAME --symbols SYM1,SYM2`: 銘柄追加
-- `remove --name NAME --symbols SYM1`: 銘柄削除
-
-**Examples**:
-```bash
-uv run python .claude/skills/watchlist/scripts/manage_watchlist.py list
-uv run python .claude/skills/watchlist/scripts/manage_watchlist.py add --name "注目" --symbols "7203.T,AAPL"
-uv run python .claude/skills/watchlist/scripts/manage_watchlist.py remove --name "注目" --symbols "7203.T"
-```
-
-**Output**: Markdown リスト
-
-**Core Dependencies**: なし (直接 JSON ファイルを読み書き)
-
----
-
-## 5. stress-test
+## 4. stress-test
 
 実際の保有銘柄・比率はユーザー自身が `scripts/local_portfolio.py stress-test` で扱い、結果をチャットに貼らない。以下は公開・テストデータ用。
 
@@ -142,7 +115,7 @@ uv run python .claude/skills/stress-test/scripts/run_stress_test.py --portfolio 
 
 ---
 
-## 6. stock-portfolio
+## 5. stock-portfolio
 
 **個人データ保護**: 実際の保有・売買・損益・投資メモはAI/Skillで扱わず、ユーザー自身が `scripts/local_portfolio.py` を実行し、結果をチャットに貼らない。価格取得時は公開銘柄コードがYahoo Financeに送られる。以下のSkill例は隔離したテスト環境とテスト専用CSV・履歴でのみ実行する。デフォルトのCSVや履歴に実データがある環境では実行しない。
 
@@ -186,7 +159,7 @@ uv run python .claude/skills/stock-portfolio/scripts/run_portfolio.py --csv TEST
 
 ---
 
-## 7. investment-note
+## 6. investment-note
 
 投資メモの管理。ローカル JSON に保存。実際の投資メモはAI/Skillで操作せずユーザー自身がローカル操作する。
 

@@ -1,31 +1,5 @@
 """Tests for KIK-564 lesson conflict detection."""
 
-import pytest
-from unittest.mock import patch
-
-
-class TestKeywordSimilarity:
-    def test_identical(self):
-        from src.data.note_manager import _keyword_similarity
-        assert _keyword_similarity("hello world", "hello world") == 1.0
-
-    def test_disjoint(self):
-        from src.data.note_manager import _keyword_similarity
-        assert _keyword_similarity("hello", "world") == 0.0
-
-    def test_partial(self):
-        from src.data.note_manager import _keyword_similarity
-        sim = _keyword_similarity("高値掴み RSI", "高値掴み 出来高")
-        assert 0.0 < sim < 1.0
-
-    def test_empty(self):
-        from src.data.note_manager import _keyword_similarity
-        assert _keyword_similarity("", "hello") == 0.0
-        assert _keyword_similarity("", "") == 0.0
-
-
-
-
 class TestCheckLessonConflicts:
     def test_detects_contradicting_action(self, tmp_path):
         from src.data.note_manager import save_note, check_lesson_conflicts
@@ -121,30 +95,3 @@ class TestSaveNoteConflicts:
             base_dir=str(tmp_path),
         )
         assert "_conflicts" not in result
-
-
-class TestFormatLessonSectionConflicts:
-    def test_conflict_annotation(self):
-        from src.data.context.auto_context import _format_lesson_section
-
-        lessons = [
-            {"id": "a", "trigger": "高値掴み RSI", "expected_action": "買わない", "date": "2026-03-01"},
-            {"id": "b", "trigger": "高値掴み RSI", "expected_action": "買う", "date": "2026-03-15"},
-        ]
-        output = _format_lesson_section(lessons)
-        assert "⚠️矛盾候補" in output
-        assert "統合" in output
-
-    def test_no_conflict_no_annotation(self):
-        from src.data.context.auto_context import _format_lesson_section
-
-        lessons = [
-            {"id": "a", "trigger": "高値掴み", "expected_action": "RSI確認", "date": "2026-03-01"},
-            {"id": "b", "trigger": "パニック売り", "expected_action": "冷静に待つ", "date": "2026-03-15"},
-        ]
-        output = _format_lesson_section(lessons)
-        assert "⚠️矛盾候補" not in output
-
-    def test_empty_lessons(self):
-        from src.data.context.auto_context import _format_lesson_section
-        assert _format_lesson_section([]) == ""
